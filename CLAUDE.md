@@ -1,8 +1,8 @@
 # Notes for Claude
 
 - Browser game, no build step and no dependencies. `npm run dev` serves it; `npm run build` inlines everything into `dist/`.
-- `js/*.js` are classic scripts sharing one global scope. Load order in `index.html` matters.
-- Simulation (`match.js`) is 2D: pitch 110x68 m at 18.9 units/m (`PW`x`PH`), team 0 (the user) always attacks +x. Fixed step `DT`. 3D maps x -> X-HX, y -> Z-HY, z -> up.
+- `js/*.js` are classic scripts sharing one global scope. Load order in `index.html` matters. Bump the `?v=` there when you change a file that has one; `build.mjs` strips it.
+- Simulation (`match.js`) is 2D: pitch 105x68 m at 18.9 units/m (`PW`x`PH`), team 0 (the user) always attacks +x. Fixed step `DT`. 3D maps x -> X-HX, y -> Z-HY, z -> up.
 - `G` is the match state. `G.state`: kickoff, play, dead (whistle), set (ball placed, waiting for the kick), goal, replay, half, end. `newMatch({..., auto:true})` runs AI vs AI. `G.on[t]` = players still on the pitch (red cards leave it); use `act(t)`, not `G.pl[t]`, when looping.
 - Ball flight is one function, `fly(s,h)`, shared by the ball, `meet()` and the keeper's `predict()`. Change physics only there.
 - `pass`/`shoot`/`kickDir` first call `strike()` (short backswing, `p.kw`), then rerun with `now` to release the ball. A pass sets `ball.to`; that receiver goes to the ball by itself.
@@ -36,3 +36,6 @@
 - Hair (`hair.js`): shell layers, 10 styles in `HAIRS`, chosen by `p.hst`; AI players use `HAIRAI`. The old hair cards/texture in `body-data.js` are unused.
 - Arms: `arms()` in `players.js` sends the keeper's hands to the ball (`gkRead`) and pushes every player's arms out of the torso. Run it after any new arm motion.
 - Player look: `LOOK0()`/`LOOKK` in `creator.js` (tone, hst, hair, beard 0-3 with 3 = shaven, fa = 8 face values -1..1, size, wide, boot, ls, gl). The same keys are in `LFACE` (`match.js`), and old saves get them in `legFix()`. The creator (`scr='make'`, state `CR`, handlers `CRACT`) previews on the menu scene's striker; `G.cr` marks that scene so `menuScene()` rebuilds it. On portrait phones the panel covers only the lower 59%, and the camera in `camera.js` is framed for that.
+- Kick: `strike(p,w,...)` is the wind-up. `kickPh()` in `players.js` squeezes the whole recorded backswing into it (rig-side `r.k0`), and `kickFeet()` puts the right boot on the ball at release and holds the standing foot on the grass. Changing `w` changes balance (fouls, goals): rerun AI matches.
+- Real sizes: pitch 105x68 m, goal 7.32x2.44, box 16.5x40.3, circle 9.15, ball radius `BALLV` (visual).
+- Kit cut (hem height, shorts length, fit) is adjusted on the mesh at the top of `bodyGeo`. Kits carry the league name and league badge, never club crests or brand marks.

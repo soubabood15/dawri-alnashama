@@ -22,8 +22,7 @@ vec3 cage(){float f=floor(aC.x),u=aC.x-f;u=u*u*(3.-2.*u);int i=int(f)%${CLK},j=(
   transformed+=n_*torso*(.24*chest-.12*aC.z);
  }else if(aC.w>1.5){
   float hem=1.-smoothstep(12.5,15.8,position.y);
-  transformed+=n_*.29*hem;
-  transformed.y-=.48*hem;
+  transformed+=n_*.12*hem;
  }
  /* كتف نازل طبيعي، مش مخدة */{float s_=smoothstep(2.7,3.5,abs(position.x))*smoothstep(24.2,26.,position.y)*step(aC.w,1.5);transformed-=n_*.25*s_;}
  /* موجات بتمشي بالقماش مع السرعة */float w_=sin(position.y*1.7+uCT*15.+a_*2.)*.6+sin(position.y*.9+uCT*9.-a_*3.)*.4;transformed+=normalize(objectNormal)*w_*fr*uV*uV*.2;vB=position;vK=aC.w;}`,
@@ -43,7 +42,7 @@ float fold(vec3 p){float y=p.y,sd=uW.w,u=p.x+p.z*.55,q=p.x-p.z*.55;float w1=vn(v
  return h+(w2-.5)*.03;}
 `,CLFN=`#include <normal_fragment_maps>
  float fh_=0.;if(vK>.5){fh_=fold(vB);vec3 sx_=dFdx(-vViewPosition),sy_=dFdy(-vViewPosition),r1_=cross(sy_,normal),r2_=cross(normal,sx_);float dt_=dot(sx_,r1_);vec2 dh_=vec2(dFdx(fh_),dFdy(fh_))*1.05;vec3 gr_=sign(dt_)*(dh_.x*r1_+dh_.y*r2_);normal=normalize(abs(dt_)*normal-gr_*faceDirection);
-  /* نسيج القماش عن قرب */float px_=fwidth(vB.y),nr_=1.-smoothstep(.012,.05,px_);if(nr_>0.){vec2 q_=vec2(atan(vB.x,vB.z-.75)*3.1,vB.y)*26.;normal=normalize(normal+vec3(sin(q_.x*3.14)*cos(q_.y*3.14),cos(q_.x*3.14)*sin(q_.y*3.14),0.)*.10*nr_);}}`;
+  /* نسيج القماش عن قرب */float px_=fwidth(vB.y),nr_=1.-smoothstep(.005,.013,px_);if(nr_>0.){vec2 q_=vec2(atan(vB.x,vB.z-.75)*3.1,vB.y)*26.;normal=normalize(normal+vec3(sin(q_.x*3.14)*cos(q_.y*3.14),cos(q_.x*3.14)*sin(q_.y*3.14),0.)*.10*nr_);}}`;
 /* المحاكاة */
 const cQ=new THREE.Quaternion(),cR=new THREE.Quaternion(),cV1=new THREE.Vector3(),cV2=new THREE.Vector3(),cV3=new THREE.Vector3(),cD=new THREE.Vector3();
 function clothStep(r,p,dt){const c=r.cl||(r.cl={x:new Float32Array(CLN*3),v:new Float32Array(CLN*3),a:new Float32Array(CLN*3),o:new Float32Array(CLN*3),ok:0}),U=r.kit.userData.c,B=r.B,sc=r.root.scale.y;if(dt<.0006)return;dt=Math.min(dt,.05);const n=dt>.02?Math.ceil(dt/.017):1,h=dt/n;

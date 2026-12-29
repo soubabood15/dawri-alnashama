@@ -7,6 +7,11 @@ const HIP=BJ.hL[1],L1=BJ.hL[1]-BJ.kL[1],L2=BJ.kL[1]-BJ.fL[1],ANK=BJ.fL[1];
 const bodyGeo=(()=>{const bin=(b,T)=>{const s=atob(b),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return new T(u.buffer)},n=BODY.n,F=(a,k,c)=>{const o=new Float32Array(a.length);for(let i=0;i<a.length;i++)o[i]=a[i]*k;return new THREE.Float32BufferAttribute(o,c)};
  const A={position:F(bin(BODY.pos,Int16Array),1/800,3),normal:F(bin(BODY.nor,Int8Array),1/127,3),uv:F(bin(BODY.uv,Uint16Array),1/65535,2),skinWeight:F(bin(BODY.sw,Uint8Array),1/255,4),skinIndex:new THREE.Uint16BufferAttribute(Uint16Array.from(bin(BODY.si,Uint8Array)),4),aM:F(bin(BODY.mask,Uint8Array),1,1)};
  {const hi=bin(BODY.hi,Uint16Array),hp=bin(BODY.hp,Int16Array),hn=bin(BODY.hn,Int8Array),mk=()=>new Float32Array(n*3),P1=mk(),P2=mk(),N1=mk(),N2=mk();hi.forEach((v,i)=>{for(let k=0;k<3;k++){P1[v*3+k]=hp[i*6+k]/800;P2[v*3+k]=hp[i*6+3+k]/800;N1[v*3+k]=hn[i*6+k]/127-A.normal.array[v*3+k];N2[v*3+k]=hn[i*6+3+k]/127-A.normal.array[v*3+k]}});for(const[k,a]of[['aH1',P1],['aH2',P2],['aN1',N1],['aN2',N2]])A[k]=new THREE.Float32BufferAttribute(a,3)}
+ /* قصّة اللبس: قميص على قد الجسم طرفه عند الحوض، وشورت لفوق الركبة بشوي، والجورب فوق الجلد */
+ {const P=A.position.array,N=A.normal.array,S_=k=>new Set(BODY.lod.flatMap(L=>[...bin(L[k],Uint16Array)]));
+  for(const v of S_('tee')){const y=P[v*3+1];if(y<20.6){const u=(20.6-y)/4.86;P[v*3+1]=20.6-(20.6-y)*.84;P[v*3]*=1-.05*u;P[v*3+2]=.75+(P[v*3+2]-.75)*(1-.05*u)}}
+  for(const v of S_('short')){const y=P[v*3+1];if(y<15.6){const u=(15.6-y)/3.17,c=Math.sign(P[v*3])*2.15;P[v*3+1]=15.6-(15.6-y)*1.33;if(Math.abs(P[v*3])>.5)P[v*3]=c+(P[v*3]-c)*(1-.05*u)}}
+  for(const v of S_('limb')){const y=P[v*3+1];if(y<9.3&&Math.abs(P[v*3])<4){const d=.24*Math.min(1,(9.3-y)/.5);for(let j=0;j<3;j++)P[v*3+j]-=N[v*3+j]*d}}}
  return BODY.lod.map((L,li)=>{const g=new THREE.BufferGeometry(),ix=[],P=A.position.array,H=hairShells(P,bin(L.head,Uint16Array),HSH[li]),nv=H.v.length,tot=n+nv*H.N,sh=new Float32Array(tot),at=new Map(H.v.map((v,i)=>[v,i]));
   /* رؤوس طبقات الشعر بتنضاف بعد رؤوس الجسم */for(const k in A){const a=A[k].array,z=A[k].itemSize,o=new a.constructor(tot*z);o.set(a);for(let j=0;j<H.N;j++)H.v.forEach((v,i)=>{for(let q=0;q<z;q++)o[(n+j*nv+i)*z+q]=a[v*z+q]});g.setAttribute(k,k==='skinIndex'?new THREE.Uint16BufferAttribute(o,z):new THREE.Float32BufferAttribute(o,z))}
   for(let j=0;j<H.N;j++)sh.fill((j+1)/H.N,n+j*nv,n+(j+1)*nv);g.setAttribute('aSh',new THREE.Float32BufferAttribute(sh,1));
@@ -87,7 +92,7 @@ function playerTex(p,k){const Z=TOUCH?512:1024;return tex(Z,Z,g=>{g.scale(Z/1024
  g.lineWidth=2;g.strokeStyle=tone_(.16);g.beginPath();g.moveTo(0,403);g.lineTo(700,403);g.stroke();
  g.strokeStyle=k.b;g.lineWidth=12;if(!p.gk&&!p.ls)for(const y of[251,414]){g.beginPath();g.moveTo(712,y-34);g.quadraticCurveTo(832,y-7,954,y-34);g.stroke()}
  /* حياكة: حبيبات ناعمة */{const N_=TOUCH?2500:6000;for(let q=0;q<N_;q++){g.fillStyle=q&1?'rgba(0,0,0,.05)':'rgba(255,255,255,.05)';g.fillRect((q*137.5)%1024,(q*71.3)%700,2.4,2.4)}}
- if(p.num!==undefined&&p.num!==''){g.textAlign='center';g.textBaseline='middle';const bx=550,fx=184,ol=lum(I)>.5?'rgba(0,0,0,.55)':'rgba(255,255,255,.6)';if(k.p==='stripes'||k.p==='hoops'){R_(k.a,bx-78,96,156,212);R_(k.a,fx-86,136,172,112)}g.fillStyle=I;let fs=36;do{g.font=`700 ${fs}px Tajawal,Tahoma`;fs--}while(g.measureText(p.sn).width>150&&fs>14);g.fillText(p.sn,bx,122);
+ if(p.num!==undefined&&p.num!==''){g.textAlign='center';g.textBaseline='middle';const bx=550,fx=184,ol=lum(I)>.5?'rgba(0,0,0,.55)':'rgba(255,255,255,.6)';if(k.p==='stripes'||k.p==='hoops'){R_(k.a,bx-78,96,156,212);}g.fillStyle=I;let fs=36;do{g.font=`700 ${fs}px Tajawal,Tahoma`;fs--}while(g.measureText(p.sn).width>150&&fs>14);g.fillText(p.sn,bx,122);
   g.font='400 168px Lalezar,Tahoma';g.save();g.translate(bx,232);g.scale(String(p.num).length>1?.70:.86,1);g.lineJoin='round';g.lineWidth=9;g.strokeStyle=ol;g.strokeText(p.num,0,0);g.fillText(p.num,0,0);g.restore();
   /* شارة الدوري على الصدر، واسم الدوري بالمنتصف */
   g.save();g.translate(246,129);g.fillStyle=I;
@@ -96,14 +101,14 @@ function playerTex(p,k){const Z=TOUCH?512:1024;return tex(Z,Z,g=>{g.scale(Z/1024
   g.fillStyle=I;g.font='400 46px Lalezar,Tahoma';g.fillText('النشامى',fx,195)}
  else if(p.ref){R_('#15161a',210,130,58,62);g.strokeStyle='#d8d8d8';g.lineWidth=2;g.strokeRect(210,130,58,62)}
  /* شورت: خط جانبي، طرف مخيّط، ورقم صغير */
- R_(sho,0,430,1024,280);{const tr=p.gk?k.a:k.a===sho?k.b:k.a,ls=lum(sho)>.5;for(const x of[196,560]){R_(tr,x-5,440,10,250)}R_(ls?'rgba(0,0,0,.16)':'rgba(255,255,255,.14)',0,670,1024,2);if(p.num!==undefined&&p.num!==''){g.fillStyle=ink(sho);g.font='400 68px Lalezar,Tahoma';g.textAlign='center';g.fillText(p.num,300,610)}}
+ R_(sho,0,430,1024,280);{const tr=p.gk?k.a:k.a===sho?k.b:k.a;for(const x of[196,560]){R_(tr,x-5,440,10,250)}if(p.num!==undefined&&p.num!==''){g.fillStyle=ink(sho);g.font='400 74px Lalezar,Tahoma';g.textAlign='center';g.fillText(p.num,112,626)}}
  /* جوارب: طيّة فوق وخطوط */
- {const sk=k.so||k.a;R_(sk,400,680,380,344);const trim=Math.abs(lum(sk)-lum(k.b))>.2?k.b:ink(sk);
-  for(const y of [705,718,731])R_(trim,400,y,380,7);
+ {const sk=k.so||k.a;R_(sk,400,705,380,319);const trim=Math.abs(lum(sk)-lum(k.b))>.2?k.b:ink(sk);
+  for(const y of [708,721,734])R_(trim,400,y,380,7);
   R_('rgba(0,0,0,.12)',400,744,380,4);
   R_(trim,400,936,380,14)}
  /* حذاء كرة: x من الكعب للأصابع، y من فوق للنعل */
- const bc=p.ref?'#17181c':p.boot?p.boot:BOOTC[(p.i*3+p.t*2)%7],dk=lum(bc)<.25,ac=dk?'#e8e8e2':lum(bc)>.7?'#22252b':'#f4f4ee';R_(bc,0,700,396,324);
+ const bc=p.ref?'#17181c':p.boot?p.boot:BOOTC[(p.i*3+p.t*2)%7],dk=lum(bc)<.25,ac=dk?'#e8e8e2':lum(bc)>.7?'#22252b':'#f4f4ee';R_(bc,0,705,396,319);
  {const L=g.createLinearGradient(0,712,0,985);L.addColorStop(0,'rgba(255,255,255,.10)');L.addColorStop(.45,'rgba(0,0,0,0)');L.addColorStop(1,'rgba(0,0,0,.34)');g.fillStyle=L;g.fillRect(0,700,396,324);
   /* لوح جانبي ملون وكعب */g.fillStyle=ac;g.globalAlpha=.92;g.beginPath();g.moveTo(108,962);g.quadraticCurveTo(176,900,214,806);g.lineTo(240,816);g.quadraticCurveTo(206,914,150,962);g.fill();g.fillRect(10,800,20,120);g.globalAlpha=1;
   /* خياطة */g.strokeStyle=dk?'rgba(255,255,255,.20)':'rgba(0,0,0,.24)';g.lineWidth=2;for(const[a,b,c,d]of[[262,745,300,960],[286,735,322,960],[310,730,342,960],[70,790,96,960]]){g.beginPath();g.moveTo(a,b);g.quadraticCurveTo((a+c)/2+10,(b+d)/2,c,d);g.stroke()}
@@ -140,6 +145,14 @@ const sampQ=(C,n,NB,b,u,out)=>{const f=(u-Math.floor(u))*n,i=Math.floor(f)%n,j=(
 function mocapUpper(r,u,w,wa,yaw){for(let b=0;b<10;b++){const k=b>6?wa*(1-(r.wr||0)):b>3?wa:w;if(k<.01)continue;sampQ(CL[LC.a].q,32,10,b,u,qA);sampQ(CL[LC.b].q,32,10,b,u,qB);qA.slerp(qB,LC.w);if(LC.x>.02&&(b===4||b===7||b===5||b===8)){/* مرجحة أقوى للذراع بالسبرنت */sampQ(CL[LC.b].q,32,10,b,u+.5,qB);qB.slerp(qA,.5);qC.copy(qB).invert().multiply(qA);if(qC.w<0)qC.set(-qC.x,-qC.y,-qC.z,-qC.w);qC.set(qC.x*(1+.9*LC.x),qC.y*(1+.5*LC.x),qC.z*(1+.5*LC.x),qC.w).normalize();qA.copy(qB).multiply(qC)}if(b===1&&LC.x>0)qA.multiply(qC.set(Math.sin(.045*LC.x),0,0,Math.cos(.045*LC.x)));
   if(b===3){qC.set(0,Math.sin(yaw/2),0,Math.cos(yaw/2));qA.premultiply(qC)}r.B[UBN[b]].quaternion.slerp(qA,k)}}
 /* الركلة: t بالثواني من لحظة لمس الكرة (سالب = رجوع الرجل) */
+/* الركلة من أولها: الرجل بترجع لورا، بتنزل عالكرة، وبتكمّل معها. التسجيل بينضغط على مدة التحضير، فما بينقص منه إشي */
+function kickPh(r,p){if(p.kw>0){if(!(r.k0>=p.kw)||r.kl!==1)r.k0=p.kw;r.kl=1;const s=clamp(1-p.kw/r.k0,0,1);return[lerp(KC.t0*.8,0,s),smooth(-.05,.6,s),s]}r.kl=0;if(p.kickT>0){const t=.45-p.kickT;return[t,1-smooth(.15,.41,t),1]}return[9,0,0]}
+/* لحظة الضربة: وجه البوت بيوصل للكرة نفسها، والرجل الثانية بتضل ثابتة عالعشب جنبها */
+function kickFeet(r,p,b,K,no,dt){const F=r.kf||(r.kf={x:0,y:0,z:0,w:0,on:0,px:0,pz:0});if(no||K[0]>1||r.kw<.05){F.w=F.on=0;return}const pre=p.kw>0;
+ {const n=LEGN[1];fA.setFromMatrixPosition(r.B[n[2]].matrixWorld);if(pre&&K[2]>.45){const sc=r.root.scale.y;F.x=b.x-HX-p.fx*5.2*sc-fA.x;F.z=b.y-HY-p.fy*5.2*sc-fA.z;F.y=(ANK+.5)*sc+b.z-fA.y;F.w=smooth(.45,1,K[2])}else if(!pre)F.w*=Math.exp(-dt*13);
+  if(F.w>.02){const m=Math.hypot(F.x,F.z),c=Math.min(1,11/(m||1))*F.w;fT.set(fA.x+F.x*c,Math.max(ANK*.9,fA.y+clamp(F.y,-6,6)*F.w),fA.z+F.z*c);fH.setFromMatrixPosition(r.B[n[0]].matrixWorld);fK.setFromMatrixPosition(r.B[n[1]].matrixWorld);legTo(r,n)}}
+ {const n=LEGN[0];fA.setFromMatrixPosition(r.B[n[2]].matrixWorld);const g=pre?K[2]>.3:K[0]<.14;if(g){if(!F.on){F.on=1;F.px=fA.x+p.vx*.05;F.pz=fA.z+p.vy*.05;F.g=0}F.g=Math.min(1,F.g+dt*16)}else F.g=Math.max(0,(F.g||0)-dt*8);
+  if(F.on&&F.g>0){let x=F.px-fA.x,z=F.pz-fA.z;const m=Math.hypot(x,z)||1,c=Math.min(1,8.5/m)*F.g;fT.set(fA.x+x*c,lerp(fA.y,ANK*r.root.scale.y,F.g),fA.z+z*c);fH.setFromMatrixPosition(r.B[n[0]].matrixWorld);fK.setFromMatrixPosition(r.B[n[1]].matrixWorld);legTo(r,n)}}}
 function mocapKick(r,t,w){const f=clamp((t-KC.t0)/(KC.t1-KC.t0),0,.999)*(KC.n-1),i=Math.floor(f),u=f-i;for(let b=0;b<16;b++){setQ(qA,KC.q,(i*16+b)*4);setQ(qB,KC.q,((i+1)*16+b)*4);qA.slerp(qB,u);r.B[b<10?UBN[b]:LBN[b-10]].quaternion.slerp(qA,b===3?w*.5:w)}return lerp(KC.hy[i],KC.hy[i+1],u)}
 /* عظمتين: من مكان الكاحل بنحسب زاوية الفخذ والركبة */
 function leg(z,y,hip){const dy=hip-y,D=clamp(hyp(z,dy),4.5,(L1+L2)*.997),f=Math.atan2(z,dy),k=Math.PI-Math.acos(clamp((L1*L1+L2*L2-D*D)/(2*L1*L2),-1,1)),b=Math.acos(clamp((L1*L1+D*D-L2*L2)/(2*L1*D),-1,1));return[-(f+b),k]}
@@ -162,7 +175,7 @@ function pose(r,p,dt,ball){
  /* وقفة لاعب جاهز: ركب مرخية، وزنه بينتقل من رجل لرجل، وذراعين مرخيين مش عمودين */
  if(on<.99&&!p.gk&&!p.ref&&live_){const b=1-on,sw=Math.sin(t*1.25+r.i)*.6+Math.sin(t*.53+r.i*2.1)*.4,br=Math.sin(t*2.1),o=ball&&ball.own===G.act[r.i],h2=hip-.34*b,g=leg(lz+.7*b*(o?-1:.4),ly,h2),e=leg(rz-.5*b*(o?-1.6:.4),ryy,h2);q[2]-=.34*b;q[3]=lerp(q[3],g[0],b);q[4]=lerp(q[4],g[1],b);q[5]=lerp(q[5],e[0],b);q[6]=lerp(q[6],e[1],b);q[17]=lerp(q[17],-g[0]-g[1],b);q[18]=lerp(q[18],-e[0]-e[1],b);q[0]+=(.035+br*.012)*b;q[1]+=sw*.05*b;q[20]+=sw*.07*b;q[14]+=sw*.06*b;q[7]+=(-.12+sw*.07)*b;q[10]+=(-.12-sw*.07)*b;q[8]-=(.26+sw*.08)*b;q[11]-=(.26-sw*.08)*b;q[9]+=.07*b;q[12]+=.07*b;q[15]+=(-.03-sw*.04)*b;q[16]+=(-.03+sw*.04)*b}
  let act=0;const K=p.gk&&!p.ce?gkRead(r,p,ball,dt):null,Kw=K?K.w:0;
- if(p.gk&&a<.75&&!p.hold){const g=leg(lz,ly,hip-2.2),h=leg(rz,ryy,hip-2.2);q[0]=.34;q[2]=by-2.2;q[3]=g[0];q[4]=g[1];q[5]=h[0];q[6]=h[1];q[17]=lp-g[0]-g[1];q[18]=rp-h[0]-h[1];q[9]=q[12]=.5;q[7]=q[10]=-.4;q[8]=q[11]=-.95;q[15]+=.16;q[16]+=.16;q[13]-=.2}
+ if(p.gk&&a<.75&&!p.hold&&G.state!=='menu'){const g=leg(lz,ly,hip-2.2),h=leg(rz,ryy,hip-2.2);q[0]=.34;q[2]=by-2.2;q[3]=g[0];q[4]=g[1];q[5]=h[0];q[6]=h[1];q[17]=lp-g[0]-g[1];q[18]=rp-h[0]-h[1];q[9]=q[12]=.5;q[7]=q[10]=-.4;q[8]=q[11]=-.95;q[15]+=.16;q[16]+=.16;q[13]-=.2}
  if(Kw>0&&!p.hold&&!(p.dive>0)&&!(p.fallk>0)){/* واقف: بينزل للكرة الواطية، بيميل عليها، وبينط للعالية */const lo=Kw*smooth(17,6,K.z),dn=2.2+6.4*lo,g=leg(lz+1.6*lo,ly,hip-dn),h=leg(rz-1.4*lo,ryy,hip-dn),sd=clamp(K.l/26,-1,1)*Kw;q[2]=by-dn+K.up*Kw;q[3]=g[0];q[4]=g[1];q[5]=h[0];q[6]=h[1];q[17]=lp-g[0]-g[1];q[18]=rp-h[0]-h[1];q[0]=lerp(.34,1.02,lo);q[1]+=sd*.34*(1-lo*.4);q[13]-=.35*lo;q[2]-=Math.abs(sd)*.8;k=28}
  if(p.hold){q[7]=q[10]=-.85;q[8]=q[11]=-1.25;q[9]=q[12]=-.22}
  if(p.wind&&p.spd<60){q[0]=lerp(q[0],.02,.6);q[9]=.8;q[12]=.4;q[14]-=.28}
@@ -191,12 +204,12 @@ function pose(r,p,dt,ball){
  B.body.position.y=P[2]+(Math.abs(P[1])>.2?Math.abs(P[1])*2.4:0);const pr=lie?P[0]:P[0]*.4;B.pel.rotation.set(pr,P[19]-(act?P[14]*.6:0),P[1]+P[20]);B.sp.rotation.set(lie?.25:P[0]*.35,P[14]*.6-P[19]*.5,-P[20]*.8);B.ch.rotation.set(lie?.25:P[0]*.25,P[14]*.7-P[19]*.5,-P[20]*.4);B.head.rotation.set(P[13]-P[0]*.5,P[21]-P[14]*1.1,-(r.bk||0)*.6*up);
  const u=lie?0:pr;B.hL.rotation.set(P[3]-u,-P[19]*.8,P[15]-P[20]);B.kL.rotation.set(P[4],0,0);B.fL.rotation.set(clamp(P[17],-.6,1.1),0,0);B.hR.rotation.set(P[5]-u,-P[19]*.8,-P[16]-P[20]);B.kR.rotation.set(P[6],0,0);B.fR.rotation.set(clamp(P[18],-.6,1.1),0,0);
  B.aL.rotation.set(P[7],-.28*a*up,P[9]);B.eL.rotation.set(P[8],0,0);B.aR.rotation.set(P[10],.28*a*up,-P[12]);B.eR.rotation.set(P[11],0,0);B.wL.quaternion.identity();B.wR.quaternion.identity();
- const busy=act||ca===1||p.hold||p.thr>0||p.jump>0||p.chest>0||p.gk&&a<.75||p.ref&&p.sig>0,fwd_=Math.max(0,fw),wT=busy?0:on*fwd_,wA=busy||ca===2||p.tak>0?0:on*fwd_*(1-.55*smooth(0,.16,p.bump||0));r.wu=lerp(r.wu??wT,wT,live?Math.min(1,dt*12):1);r.wa=lerp(r.wa??wA,wA,live?Math.min(1,dt*12):1);r.wr=lerp(r.wr??0,ca===3?1:0,Math.min(1,dt*10));
+ const busy=act||ca===1||p.hold||p.thr>0||p.jump>0||p.chest>0||p.gk&&a<.75&&G.state!=='menu'||p.ref&&p.sig>0,fwd_=Math.max(0,fw),wT=busy?0:on*fwd_,wA=busy||ca===2||p.tak>0?0:on*fwd_*(1-.55*smooth(0,.16,p.bump||0));r.wu=lerp(r.wu??wT,wT,live?Math.min(1,dt*12):1);r.wa=lerp(r.wa??wA,wA,live?Math.min(1,dt*12):1);r.wr=lerp(r.wr??0,ca===3?1:0,Math.min(1,dt*10));
  if(r.wu>.01){mocapUpper(r,uu,r.wu,r.wa,(P[21])*r.wu);qA.set(0,0,0,1);/* الفخذ باتجاه الأرض مهما لف الحوض */for(const h of['hL','hR']){const f=h==='hL'?3:5;qB.set(Math.sin(P[f]/2),0,0,Math.cos(P[f]/2));qC.setFromAxisAngle(ZX,h==='hL'?P[15]-.05:-P[16]+.05);qC.multiply(qB);qB.copy(B.pel.quaternion).invert().multiply(qC);B[h].quaternion.slerp(qB,r.wu)}}
  /* الركلة المسجّلة فوق الركض */
- const kt=p.kw>0?-p.kw:p.kickT>0?.45-p.kickT:9,kw_=kt<1&&!act&&!p.gk?smooth(-.17,-.09,kt)*(1-smooth(.17,.42,kt))*lerp(.72,1,p.kickP??.7):0;r.kw=live?lerp(r.kw||0,kw_,Math.min(1,dt*30)):kw_;if(r.kw>.01&&kt<1){const h=mocapKick(r,kt,r.kw);B.body.position.y=lerp(B.body.position.y,h,r.kw)}
+ const K_=kickPh(r,p),kt=K_[0],kw_=kt<1&&!act&&!p.gk?K_[1]:0;r.kw=live?lerp(r.kw||0,kw_,Math.min(1,dt*34)):kw_;if(r.kw>.01&&kt<1){const h=mocapKick(r,kt,r.kw);B.body.position.y=lerp(B.body.position.y,h,r.kw)}
  if(p.ce&&!act||r.cb<1||r.ex&&Math.abs(r.ex[0])>.01)celFinish(r,act?{...p,ce:''}:p,dt);else{if(r.last){r.last=null;r.ckey='';r.cb=1}handAim(r,p,dt)}
- r.root.updateMatrixWorld(true);feet(r,p,uu,v,on,!act&&!p.ce&&r.kw<.05&&!(p.tak>0)&&!(p.jump>0)&&!(p.mk),dt,ball);
+ r.root.updateMatrixWorld(true);if(ball)kickFeet(r,p,ball,K_,act||p.gk,dt);feet(r,p,uu,v,on,!act&&!p.ce&&r.kw<.05&&!(p.tak>0)&&!(p.jump>0)&&!(p.mk),dt,ball);
  if(G.state==='goal'&&!r.last&&!p.ce)celKeep(r);arms(r,p,K,dt);clothStep(r,p,dt)}
 /* آخر وضعية قبل ما يبدأ الاحتفال */const celKeep=r=>{r.keep=r.keep||CBN.map(()=>new THREE.Quaternion());CBN.forEach((n,i)=>r.keep[i].copy(r.B[n].quaternion));r.keepy=r.B.body.position.y;r.kt=G.time};
 const ZX=new THREE.Vector3(0,0,1);
@@ -223,14 +236,14 @@ function gkRead(r,p,b,dt){const K=r.gk||(r.gk={w:0,x:0,y:0,z:0,l:0,up:0,vx:0,vy:
  const j=L.ok&&hyp(b.x-L.x,b.y-L.y)<60;if(j){K.vx=(b.x-L.x)/dt;K.vy=(b.y-L.y)/dt;K.vz=(b.z-L.z)/dt}else K.vx=K.vy=K.vz=0;L.x=b.x;L.y=b.y;L.z=b.z;L.ok=1;K.hold=0;
  if(p.hold){K.hold=1;K.x=b.x;K.y=b.y;K.z=b.z;K.l=0;K.up=0;K.w=Math.min(1,K.w+dt*14);K.s=0;return K}
  const dx=b.x-p.x,tt=(Math.abs(dx)-8.5)/Math.max(1,Math.abs(K.vx)),in_=K.vx*dx<0&&Math.abs(K.vx)>110&&tt<.5&&Math.abs(dx)<330;let w=0;
- if(in_){const t=Math.max(0,tt),y=b.y+K.vy*t,z=Math.max(0,b.z+K.vz*t-.5*GRAV*t*t);if(Math.abs(y-p.y)<62&&z<58){K.x=b.x+K.vx*t;K.y=y;K.z=z;K.l=(y-p.y)*(p.fx>0?-1:1);K.up=clamp(z+2.6-40*r.root.scale.y,0,9);w=smooth(.40,.13,tt);K.s=.22}}
+ if(in_){const t=Math.max(0,tt),y=b.y+K.vy*t,z=Math.max(0,b.z+K.vz*t-.5*GRAV*t*t);if(Math.abs(y-p.y)<62&&z<58){K.x=b.x+K.vx*t;K.y=y;K.z=z;K.l=(y-p.y)*(p.fx>0?-1:1);K.up=clamp(z+BALLV-40*r.root.scale.y,0,9);w=smooth(.40,.13,tt);K.s=.22}}
  if(!w&&K.s>0){K.s-=dt;w=K.w}K.w=w>K.w?Math.min(w,K.w+dt*16):Math.max(w,K.w-dt*5);return K}
 function armRot(r,b,from,to){qB.setFromUnitVectors(from,to);b.parent.getWorldQuaternion(qD);qA.copy(qD).invert().multiply(qB).multiply(qD);b.quaternion.premultiply(qA);b.updateMatrixWorld(true)}
 function armTo(r,n,T,w){const B=r.B,a=B[n[0]],e=B[n[1]],h=B[n[2]];aQ1.copy(a.quaternion);aQ2.copy(e.quaternion);fH.setFromMatrixPosition(a.matrixWorld);fK.setFromMatrixPosition(e.matrixWorld);fA.set(0,-1.9,.15).applyMatrix4(h.matrixWorld);
  const l1=fK.distanceTo(fH),l2=fA.distanceTo(fK),D=clamp(T.distanceTo(fH),(l1+l2)*.3,(l1+l2)*.995),D0=fA.distanceTo(fH),an=d=>Math.PI-Math.acos(clamp((l1*l1+l2*l2-d*d)/(2*l1*l2),-1,1));e.rotateX(-(an(D)-an(D0)));e.updateMatrixWorld(true);fA.set(0,-1.9,.15).applyMatrix4(h.matrixWorld);
  armRot(r,a,fu.copy(fA).sub(fH).normalize(),fw_.copy(T).sub(fH).normalize());if(w<1){a.quaternion.copy(aQ1.slerp(a.quaternion,w));e.quaternion.copy(aQ2.slerp(e.quaternion,w));a.updateMatrixWorld(true)}}
 function arms(r,p,K,dt){const B=r.B;
- if(K&&K.w>.02){const sc=r.root.scale.y;aT.set(K.x-HX,K.z+2.6,K.y-HY);aX.setFromMatrixColumn(B.ch.matrixWorld,0).normalize();aS.setFromMatrixPosition(B.aL.matrixWorld).add(fH.setFromMatrixPosition(B.aR.matrixWorld)).multiplyScalar(.5);
+ if(K&&K.w>.02){const sc=r.root.scale.y;aT.set(K.x-HX,K.z+BALLV,K.y-HY);aX.setFromMatrixColumn(B.ch.matrixWorld,0).normalize();aS.setFromMatrixPosition(B.aL.matrixWorld).add(fH.setFromMatrixPosition(B.aR.matrixWorld)).multiplyScalar(.5);
   if(!K.hold){/* الإيدين ورا الكرة من جهة المرمى */aD.copy(aT).sub(aS);const far=aD.length()-11.6*sc;if(far>0){/* آخر سنتيمترات: الجسم كله بيمتد */const m=Math.min(far,p.dive>0||p.fallk>0?10:5)*K.w;aD.normalize();r.root.position.addScaledVector(aD,m);r.root.position.y=clamp(r.root.position.y,0,4);r.root.updateMatrixWorld(true)}
    aD.normalize();aP.crossVectors(aD,fX.set(Math.sign(K.vx)||1,0,0));if(aP.length()<.3)aP.copy(aX);aP.normalize();if(aP.dot(aX)<0)aP.negate();aX.copy(aP);aT.addScaledVector(fX,1.3)}
   else aT.y-=.4;

@@ -20,7 +20,7 @@ for (const f of await readdir(path.join(root, 'snd')))
   if (f.endsWith('.m4a')) snd[f.slice(0, -4)] = 'data:audio/mp4;base64,' + (await readFile(path.join(root, 'snd', f))).toString('base64');
 html = html.replace('<script src="js/crowd.js">', m => `<script>const SNDD=${JSON.stringify(snd)}</script>\n${m}`);
 for (const [tag, src] of [...html.matchAll(/<script src="([^"]+)"><\/script>/g)]) {
-  const js = (await read(src)).replaceAll('</script', '<\\/script');
+  const js = (await read(src.split('?')[0])).replaceAll('</script', '<\\/script');
   html = html.replace(tag, () => `<script>\n${js}</script>`);
 }
 await mkdir(path.join(root, 'dist'), {recursive: true});
