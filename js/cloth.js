@@ -15,7 +15,17 @@ function clothAttr(g,P,W,I,nBase,tee,sho){const n=P.length/3,C=new Float32Array(
 const CLV=`attribute vec4 aC;attribute vec2 aE;uniform vec3 uC[${CLN}];uniform float uCT,uV;varying vec3 vB;varying float vK;
 vec3 cage(){float f=floor(aC.x),u=aC.x-f;u=u*u*(3.-2.*u);int i=int(f)%${CLK},j=(i+1)%${CLK};return mix(uC[i],uC[j],u)*aC.y+mix(uC[i+${CLK}],uC[j+${CLK}],u)*(aC.z+aC.y*.35)+uC[int(aE.x+.5)]*aE.y;}
 `,CLV2=`#include <skinning_vertex>
- {vec3 o_=cage(),n_=normalize(objectNormal);/* ما بيدخل جوّا الجسم */float in_=dot(n_,o_)+(aC.w>1.5?.05:.2);if(in_<0.)o_-=n_*in_;float fr=aC.y+aC.z*.5+aE.y*.7,a_=atan(position.x,position.z-.75);transformed+=o_+n_*aC.y*.16;/* كتف نازل طبيعي، مش مخدة */{float s_=smoothstep(2.7,3.5,abs(position.x))*smoothstep(24.2,26.,position.y)*step(aC.w,1.5);transformed-=n_*.42*s_;}
+ {vec3 o_=cage(),n_=normalize(objectNormal);/* ما بيدخل جوّا الجسم */float in_=dot(n_,o_)+(aC.w>1.5?.05:.2);if(in_<0.)o_-=n_*in_;float fr=aC.y+aC.z*.5+aE.y*.7,a_=atan(position.x,position.z-.75);transformed+=o_+n_*aC.y*.16;/* قصّة رياضية: صدر أعرض شوي، خصر أقرب للجسم، وطرف شورت أوسع. */
+ if(aC.w>.5&&aC.w<1.5){
+  float chest=smoothstep(20.,24.,position.y)*(1.-smoothstep(25.,28.,position.y));
+  float torso=1.-smoothstep(3.4,4.6,abs(position.x));
+  transformed+=n_*torso*(.24*chest-.12*aC.z);
+ }else if(aC.w>1.5){
+  float hem=1.-smoothstep(12.5,15.8,position.y);
+  transformed+=n_*.29*hem;
+  transformed.y-=.48*hem;
+ }
+ /* كتف نازل طبيعي، مش مخدة */{float s_=smoothstep(2.7,3.5,abs(position.x))*smoothstep(24.2,26.,position.y)*step(aC.w,1.5);transformed-=n_*.25*s_;}
  /* موجات بتمشي بالقماش مع السرعة */float w_=sin(position.y*1.7+uCT*15.+a_*2.)*.6+sin(position.y*.9+uCT*9.-a_*3.)*.4;transformed+=normalize(objectNormal)*w_*fr*uV*uV*.2;vB=position;vK=aC.w;}`,
 /* القميص دايماً فوق الشورت، والشورت فوق الفخذ: بنقرّبهم للكاميرا بالعمق بس */CLV3=`#include <project_vertex>
  {float bi_=aC.w<.5?0.:aC.w>1.5?mix(.28,-.6,smoothstep(15.4,16.8,position.y)):mix(1.15,.12,smoothstep(18.,20.,position.y));vec4 q_=projectionMatrix*(mvPosition+vec4(0.,0.,bi_,0.));gl_Position.z=q_.z/q_.w*gl_Position.w;}`;

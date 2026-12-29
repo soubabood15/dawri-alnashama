@@ -84,17 +84,20 @@ const crM=new THREE.MeshLambertMaterial({alphaToCoverage:true,side:THREE.DoubleS
  s.vertexShader='uniform float uT,uE,uW;varying vec2 vA;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
  float ph=instanceMatrix[3][0]*1.7+instanceMatrix[3][1]*2.3+instanceMatrix[3][2]*1.1,id=floor(fract(sin(ph)*4375.5)*16.);
  float act=step(1.-uE*.95-.06,fract(ph*.37)),jump=abs(sin(uT*(5.+sin(ph))+ph)),up=act*step(.35-uE*.3,jump);
- vA=vec2((mod(id,4.)+uv.x+up*4.)/8.,(floor(id/4.)+uv.y)/4.);
+ // هامش بين صور المشجعين حتى ما يتسرّب لون الصورة المجاورة.
+ vec2 tile=mix(vec2(.025),vec2(.975),uv);
+ vA=vec2((mod(id,4.)+tile.x+up*4.)/8.,(floor(id/4.)+tile.y)/4.);
+ transformed.y+=up*1.97;
  /* الهدف: المدرج كله بينط على إيقاع واحد، والموجة بتلف */float hop=abs(sin(uT*5.24+instanceMatrix[3][0]*.0016+fract(ph)*.5));transformed.y+=act*(1.2+mix(jump,hop,uW*.75)*(1.+uE*4.+uW*2.6));transformed.x+=sin(uT*1.3+ph)*.25*uv.y;`);
  s.fragmentShader='uniform sampler2D uM;varying vec2 vA;\n'+s.fragmentShader.replace('#include <color_fragment>',`
- {vec4 q=texture2D(uM,vA);float al=smoothstep(.22,.62,q.a);if(al<.08)discard;vec3 k=q.rgb/max(q.a,.05);float mx=max(k.r,max(k.g,k.b)),mn=min(k.r,min(k.g,k.b)),sh=1.-smoothstep(.10,.22,(mx-mn)/max(mx,.001));
+ {vec4 q=texture2D(uM,vA,-.45);float al=smoothstep(.24,.54,q.a);if(al<.08)discard;vec3 k=q.rgb/max(q.a,.05);float mx=max(k.r,max(k.g,k.b)),mn=min(k.r,min(k.g,k.b)),sh=smoothstep(.055,.16,mx)*(1.-smoothstep(.06,.18,(mx-mn)/max(mx,.001)));
  #ifdef USE_COLOR
  k=mix(k,k*vColor.rgb*1.15,sh);
  #elif defined(USE_INSTANCING_COLOR)
  k=mix(k,k*vColor.rgb*1.15,sh);
  #endif
- diffuseColor.rgb*=k*1.1;diffuseColor.a=al;}`)};
-const crowdMesh=sectors(pg,crM,seats,(o,s)=>{const k=.92+R()*.2;o.position.set(s.x,s.y,s.z);o.rotation.y=s.ry+(R()-.5)*.35;o.scale.setScalar(k)});
+ diffuseColor.rgb*=k*1.18;diffuseColor.a=al;}`)};
+const crowdMesh=sectors(pg,crM,seats,(o,s)=>{const k=.89+R()*.23;o.position.set(s.x,s.y,s.z);o.rotation.y=s.ry+(R()-.5)*.35;o.scale.set(k*(.94+R()*.12),k,k)});
 /* أعلام بالمدرج */
 const flagG=new THREE.PlaneGeometry(26,16,8,3).translate(13,0,0),flagV=(m,sp)=>{m.onBeforeCompile=s=>{s.uniforms.uT=crowdU.t;s.vertexShader='uniform float uT;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>\n#ifdef USE_INSTANCING\nfloat fp=instanceMatrix[3][0];\n#else\nfloat fp=modelMatrix[3][2];\n#endif\ntransformed.z+=sin(position.x*.2-uT*${sp}+fp)*position.x*.24;transformed.y+=cos(position.x*.15-uT*${sp}+fp)*position.x*.12;`)};return m};
 const fans=seats.filter(s=>s.dim===1).slice(0,TOUCH?24:54),flagMesh=inst(flagG,flagV(new THREE.MeshLambertMaterial({side:THREE.DoubleSide}),'6.'),fans,(o,s)=>{o.position.set(s.x,s.y+27,s.z);o.rotation.y=s.ry+(R()-.5)*1.2;o.rotation.z=(R()-.5)*.5});
@@ -110,13 +113,67 @@ for(const a of[-1,1])for(const b of[-1,1]){const x=a*1010,z=b*(b<0?935:800),H0=6
 {const T1=tex(256,128,(g,w,h)=>{['#111','#fff','#007a3d'].forEach((c,i)=>{g.fillStyle=c;g.fillRect(0,i*h/3,w,h/3+1)});g.fillStyle='#ce1126';g.beginPath();g.moveTo(0,0);g.lineTo(w/2,h/2);g.lineTo(0,h);g.fill();g.fillStyle='#fff';g.beginPath();for(let i=0;i<14;i++){const a=i/14*6.283-1.57,r=i%2?4:10;g.lineTo(42+Math.cos(a)*r,64+Math.sin(a)*r)}g.fill()}),m=flagV(new THREE.MeshLambertMaterial({map:T1,side:THREE.DoubleSide}),'4.');
  for(const f of[.40,.43,.46,.54,.57,.60,.20,.25,.30,.04,.96]){const p=rimAt(rim.len*f),q=at(p,depthAt(p)+5,topAt(p));add(new THREE.CylinderGeometry(.9,1.4,130,6),lam('#dfe2e4'),q[0],q[1]+65,q[2]);const o=add(flagG,m,q[0],q[1]+116,q[2]);o.scale.setScalar(1.45)}}
 /* التلال: عمّان مبنية على جبالها */
-const hillH=(x,z)=>{const r=hyp(x,z),a=Math.atan2(z,x);return smooth(1750,3900,r)*(330+150*Math.sin(a*3+1)+70*Math.sin(a*7+r*.002))+smooth(1500,2200,r)*24*Math.sin(x*.004)*Math.cos(z*.0046)-6};
+const hillH=(x,z)=>{const r=hyp(x,z),a=Math.atan2(z,x);return smooth(2000,3900,r)*(330+150*Math.sin(a*3+1)+70*Math.sin(a*7+r*.002))+smooth(2000,2400,r)*24*Math.sin(x*.004)*Math.cos(z*.0046)-6};
 {const P=[],C=[],I=[],NA=96,NR=26,c=new THREE.Color(),e=new THREE.Color();for(let j=0;j<=NR;j++)for(let i=0;i<=NA;i++){const a=i/NA*6.28319,r=1000+Math.pow(j/NR,1.4)*3500,x=Math.cos(a)*r,z=Math.sin(a)*r;P.push(x,hillH(x,z),z);c.set(r<1950?'#8b7a55':'#b3a283').lerp(e.set('#6f7d4a'),clamp(.5+.5*Math.sin(x*.011)*Math.cos(z*.013),0,1)*.55);C.push(c.r,c.g,c.b);if(i<NA&&j<NR){const k=j*(NA+1)+i;I.push(k,k+1,k+NA+1,k+1,k+NA+2,k+NA+1)}}
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));g.setIndex(I);g.computeVertexNormals();add(g,new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}))}
+/* محيط الستاد، بإحداثيات محلية ومقياس 12.4 وحدة للمتر */
+const lots=[-1,1].map(side=>({x:side*720,z:1390}));
+const practice={x:0,z:-1550};
+const landscaped=(x,z)=>lots.some(b=>Math.abs(x-b.x)<350&&Math.abs(z-b.z)<180)
+ ||Math.abs(x-practice.x)<670&&Math.abs(z-practice.z)<420
+ ||Math.abs(Math.hypot(x/1940,z/1160)-1)<.085;
+{
+ const span=4000;
+ const ground=tex(TOUCH?1024:2048,TOUCH?1024:2048,(g,w)=>{
+  g.scale(w/span,w/span);g.translate(span/2,span/2);
+  g.fillStyle='#aa9d79';g.fillRect(-2000,-2000,4000,4000);
+  for(let i=0;i<24000;i++){
+   g.fillStyle=R()<.5?'#776b5029':'#e8dbb62b';
+   g.fillRect(R()*span-2000,R()*span-2000,6+R()*35,4+R()*16);
+  }
+  const ring=(color,width,dashes=[])=>{
+   g.strokeStyle=color;g.lineWidth=width;g.setLineDash(dashes);
+   g.beginPath();g.ellipse(0,0,1940,1160,0,0,Math.PI*2);g.stroke();
+  };
+
+  for(const b of lots){
+   g.save();g.translate(b.x,b.z);
+   g.fillStyle='#595957';g.fillRect(-320,-150,640,300);
+   g.fillStyle='#eee9db';
+   for(let i=-300;i<=300;i+=30)for(const z of [-144,74])g.fillRect(i,z,2,66);
+   g.restore();
+  }
+  ring('#d3c8b2',134);ring('#525352',100);ring('#eee6cd',3,[46,34]);g.setLineDash([]);
+  g.save();g.translate(practice.x,practice.z);
+  g.fillStyle='#577747';g.fillRect(-650,-400,1300,800);
+  for(let i=0;i<12;i+=2){g.fillStyle='#648450';g.fillRect(-600+i*100,-360,100,720)}
+  g.strokeStyle='#e4e6d8';g.lineWidth=5;g.strokeRect(-600,-360,1200,720);
+  g.beginPath();g.moveTo(0,-360);g.lineTo(0,360);g.stroke();
+  g.beginPath();g.arc(0,0,110,0,Math.PI*2);g.stroke();
+  for(const side of [-1,1]){g.strokeRect(side*600,-235,-side*198,470);g.strokeRect(side*600,-106,-side*66,212)}
+  g.restore();
+ });
+ const apron=add(new THREE.PlaneGeometry(span,span,40,40),lam('#fff',{map:ground}),0,-4,0);
+ // تدرّج الحواف مع الأرض بدل ما يظهر طرف مربع فوق التلال.
+ const edge=apron.geometry.attributes.position;
+ for(let i=0;i<edge.count;i++){
+  const r=Math.hypot(edge.getX(i),edge.getY(i));
+  edge.setZ(i,-160*smooth(1980,2110,r));
+ }
+ apron.geometry.computeVertexNormals();
+ apron.rotation.x=-Math.PI/2;
+ const cars=[];
+ for(const b of lots)for(const z of [-110,110])for(let i=-285;i<300;i+=30)
+  if(R()<.68)cars.push({x:b.x+i,z:b.z+z});
+ const bodies=inst(new THREE.BoxGeometry(21,10,51),lam('#fff'),cars,(o,b)=>o.position.set(b.x,2,b.z));
+ const colors=['#d7d6cf','#282d35','#949da1','#7d3126','#e5e4df'];
+ cars.forEach((b,i)=>bodies.setColorAt(i,new THREE.Color(colors[i%colors.length])));
+ inst(new THREE.BoxGeometry(18,7,29),lam('#354452'),cars,(o,b)=>o.position.set(b.x,10,b.z));
+}
 /* صنوبر المدينة الرياضية */
 {const parts=[],lump=(x,y,z,r,f)=>{const g=new THREE.SphereGeometry(r,8,6),p=g.attributes.position,c=[];for(let i=0;i<p.count;i++){const a=p.getX(i),b=p.getY(i),d=p.getZ(i),k=1+.17*Math.sin(a*.33+x)*Math.cos(d*.37+y)+.12*Math.sin(b*.6+a*.5);p.setXYZ(i,a*k,b*k*f,d*k);const s=.42+.58*smooth(-r*.7,r,b);c.push(.150*s,.215*s,.070*s)}g.setAttribute('color',new THREE.Float32BufferAttribute(c,3));g.computeVertexNormals();g.translate(x,y,z);parts.push(g)};
  const t=new THREE.CylinderGeometry(2,4,70,6);t.translate(0,35,0);t.setAttribute('color',new THREE.Float32BufferAttribute([...Array(t.attributes.position.count)].flatMap(()=>[.16,.11,.08]),3));parts.push(t);lump(0,88,0,30,.75);lump(22,74,8,21,.7);lump(-21,78,-9,22,.72);lump(5,72,-23,19,.7);lump(-7,70,22,20,.7);lump(3,108,2,17,.8);
- const L=[],N=TOUCH?300:900;for(let i=0,t=0;i<N&&t<9000;t++){const p=rimAt(R()*rim.len),d=depthAt(p)+60+Math.pow(R(),1.5)*640,x=p.x+p.nx*d,z=p.z+p.nz*d;if(z<-BB-300&&Math.abs(x)<520&&R()<.82)continue;if(L.some(q=>hyp(q[0]-x,q[1]-z)<24))continue;L.push([x,z]);i++}
+ const L=[],N=TOUCH?300:900;for(let i=0,t=0;i<N&&t<9000;t++){const p=rimAt(R()*rim.len),d=depthAt(p)+60+Math.pow(R(),1.5)*640,x=p.x+p.nx*d,z=p.z+p.nz*d;if(landscaped(x,z))continue;if(z<-BB-300&&Math.abs(x)<520&&R()<.82)continue;if(L.some(q=>hyp(q[0]-x,q[1]-z)<24))continue;L.push([x,z]);i++}
  /* تفاصيل الإبر: ضو وظل متكسر وحواف مشرشرة بدل كرات ناعمة */
  const pineM=new THREE.MeshLambertMaterial({vertexColors:true,userData:{dark:.3}});pineM.onBeforeCompile=s=>{s.vertexShader='varying vec3 vP;varying float vT;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvP=position+instanceMatrix[3].xyz*.13;vT=step(52.,position.y);');
   s.fragmentShader='varying vec3 vP;varying float vT;\n'+NOISE+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
@@ -125,9 +182,20 @@ const hillH=(x,z)=>{const r=hyp(x,z),a=Math.atan2(z,x);return smooth(1750,3900,r
 let cityM;
 /* عمارات عمّان: حجر أبيض، شبابيك وبرندات، وخزانات مي على السطح */
 {const wall=tex(256,256,(g,w,h)=>{g.fillStyle='#f3ece0';g.fillRect(0,0,w,h);for(let i=0;i<900;i++){g.fillStyle=`rgba(120,95,60,${R()*.08})`;g.fillRect(R()*w,(R()*64|0)*4,14,3)}for(let f=0;f<5;f++){const y=f*51;/* طابق */g.fillStyle='rgba(90,75,55,.35)';g.fillRect(0,y+48,w,3);for(let i=0;i<5;i++){const x=i*51+9,bal=(i+f*2)%5===1;g.fillStyle='#d8cdbb';g.fillRect(x+2,y+11,27,27);g.fillStyle=R()<.13?'#e9c98a':['#3d4a55','#4b5a66','#2e3942'][R()*3|0];g.fillRect(x+5,y+14,21,21);g.fillStyle='rgba(235,235,230,.7)';g.fillRect(x+15,y+14,1.5,21);if(bal){g.fillStyle='#ddd3c3';g.fillRect(x-7,y+30,46,14);g.fillStyle='rgba(0,0,0,.3)';g.fillRect(x-7,y+44,46,3)}}}}),
- wl=tex(256,256,(g,w,h)=>{g.fillStyle='#000';g.fillRect(0,0,w,h);for(let f=0;f<5;f++)for(let i=0;i<5;i++)if(R()<.4){g.fillStyle=['#ffcf86','#ffe3b0','#cfe0ff'][R()*3|0];g.fillRect(i*51+14,f*51+14,21,21)}}),wm=cityM=new THREE.MeshLambertMaterial({map:wall,emissive:'#ffffff',emissiveMap:wl}),rf=lam('#cfc6b6'),L=[],N=TOUCH?650:1700;for(let i=0;i<N;i++){const a=R()*6.283,r=1900+Math.pow(R(),.85)*2100,x=Math.cos(a)*r,z=Math.sin(a)*r;L.push({x,z,y:hillH(x,z),w:52+R()*50,d:48+R()*46,h:58+R()*62+(R()<.06?70:0),ry:Math.round(a*3)/3+(R()-.5)*.3})}
+ wl=tex(256,256,(g,w,h)=>{g.fillStyle='#000';g.fillRect(0,0,w,h);for(let f=0;f<5;f++)for(let i=0;i<5;i++)if(R()<.4){g.fillStyle=['#ffcf86','#ffe3b0','#cfe0ff'][R()*3|0];g.fillRect(i*51+14,f*51+14,21,21)}}),wm=cityM=new THREE.MeshLambertMaterial({map:wall,emissive:'#ffffff',emissiveMap:wl}),rf=lam('#cfc6b6'),L=[],N=TOUCH?650:1700;
+ // شوارع متوازية داخل الحي، واتجاه مختلف على كل سفح.
+ for(let row=-17;row<=17;row++)for(let col=-17;col<=17;col++){
+  const bx=col*240,bz=row*240,r=hyp(bx,bz);
+  if(r<2200||r>4000||R()<.13)continue;
+  const angle=Math.round(Math.atan2(bz,bx)*3)/3;
+  for(const u of [-55,55])for(const v of [-55,55]){
+   if(L.length>=N||R()<.14)continue;
+   const x=bx+u*Math.cos(angle)-v*Math.sin(angle),z=bz+u*Math.sin(angle)+v*Math.cos(angle);
+   L.push({x,z,y:hillH(x,z),w:60+R()*32,d:56+R()*32,h:52+R()*38+(R()<.05?65:0),ry:-angle});
+  }
+ }
  const m=sectors(new THREE.BoxGeometry(1,1,1),[wm,wm,rf,rf,wm,wm],L,(o,b)=>{o.position.set(b.x,b.y+b.h/2-10,b.z);o.scale.set(b.w,b.h+20,b.d);o.rotation.y=b.ry}),c=new THREE.Color();L.forEach((_,i)=>m.setColorAt(i,c.set(['#fbf5ea','#ece1cd','#f4ecdd','#dccfb8','#e9ddca'][i%5])));
- sectors(new THREE.BoxGeometry(14,11,14),lam('#e8e8e6'),L.slice(0,N*.7|0),(o,b)=>{o.position.set(b.x+(R()-.5)*b.w*.5,b.y+b.h+5,b.z+(R()-.5)*b.d*.5)});
+ sectors(new THREE.BoxGeometry(14,11,14),lam('#e8e8e6'),L.filter(()=>R()<.7),(o,b)=>{o.position.set(b.x+(R()-.5)*b.w*.5,b.y+b.h+5,b.z+(R()-.5)*b.d*.5)});
  /* أبراج السادس والعبدلي بالأفق */
  const gt=tex(64,256,(g,w,h)=>{g.fillStyle='#5f8db0';g.fillRect(0,0,w,h);for(let j=0;j<64;j++){g.fillStyle=`rgba(${j%2?'20,50,80':'200,225,240'},.28)`;g.fillRect(0,j*4,w,2)}for(let i=0;i<9;i++){g.fillStyle='rgba(20,40,60,.35)';g.fillRect(i*8,0,1,h)}}),tm=lam('#fff',{map:gt});for(const[x,z,h,w]of[[-1500,-3000,560,90],[-1330,-3060,600,90],[1750,-2900,520,105],[2900,-1300,430,95]])add(new THREE.BoxGeometry(w,h,w),tm,x,hillH(x,z)+h/2,z)}
 /* كل الستاد والمدينة بمجموعة وحدة مكبّرة لمقياس الملعب الحقيقي، وثابتة فما بتنحسب كل فريم */

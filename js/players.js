@@ -79,22 +79,29 @@ function playerTex(p,k){const Z=TOUCH?512:1024;return tex(Z,Z,g=>{g.scale(Z/1024
  const lA=lum(k.a),tone_=(a)=>lA>.45?`rgba(0,0,0,${a})`:`rgba(255,255,255,${a})`,bandB=k.p==='plain'||k.p==='solid';R_(k.a,0,0,1024,430);
  if(k.p==='stripes'){for(let x=-6;x<700;x+=56)R_(k.b,x+9,0,28,430);for(let y=120;y<430;y+=40)R_(k.b,700,y+6,324,19)}
  else if(k.p==='hoops'){}
- else{/* نقشة خفيفة بنفس لون القماش */g.strokeStyle=tone_(.045);g.lineWidth=9;for(let y=-260;y<430;y+=26)for(const[x,w]of[[14,340],[410,282]]){g.beginPath();g.moveTo(x,y+w*.42);g.lineTo(x+w/2,y+w*.16);g.lineTo(x+w,y+w*.42);g.stroke()}}
+ else{/* نقشة خفيفة بنفس لون القماش */g.strokeStyle=tone_(.022);g.lineWidth=9;for(let y=-260;y<430;y+=26)for(const[x,w]of[[14,340],[410,282]]){g.beginPath();g.moveTo(x,y+w*.42);g.lineTo(x+w/2,y+w*.16);g.lineTo(x+w,y+w*.42);g.stroke()}}
  if(bandB){/* ألواح جانبية وخط على الكتف */g.fillStyle=k.b;for(const[x,d]of[[14,1],[354,-1],[410,1],[692,-1]]){g.beginPath();g.moveTo(x-d*20,176);g.quadraticCurveTo(x+d*40,250,x+d*17,430);g.lineTo(x-d*20,430);g.fill()}g.strokeStyle=k.b;g.lineWidth=7;for(const y of[126,282]){g.beginPath();g.moveTo(716,y+66);g.quadraticCurveTo(832,y-22,948,y+66);g.stroke()}}
  /* ياقة V مضلّعة */
  g.save();g.fillStyle=k.b;g.beginPath();g.moveTo(136,0);g.quadraticCurveTo(146,64,186,100);g.quadraticCurveTo(226,64,236,0);g.lineTo(224,0);g.quadraticCurveTo(216,48,186,80);g.quadraticCurveTo(156,48,148,0);g.fill();R_(k.b,486,44,132,12);g.restore();
  /* خياطة مزدوجة عند الطرف والكم */
  g.lineWidth=2;g.strokeStyle=tone_(.16);g.beginPath();g.moveTo(0,403);g.lineTo(700,403);g.stroke();
- g.strokeStyle=k.b;g.lineWidth=15;if(!p.gk&&!p.ls)for(const y of[251,414]){g.beginPath();g.moveTo(712,y-34);g.quadraticCurveTo(832,y-7,954,y-34);g.stroke()}
+ g.strokeStyle=k.b;g.lineWidth=12;if(!p.gk&&!p.ls)for(const y of[251,414]){g.beginPath();g.moveTo(712,y-34);g.quadraticCurveTo(832,y-7,954,y-34);g.stroke()}
  /* حياكة: حبيبات ناعمة */{const N_=TOUCH?2500:6000;for(let q=0;q<N_;q++){g.fillStyle=q&1?'rgba(0,0,0,.05)':'rgba(255,255,255,.05)';g.fillRect((q*137.5)%1024,(q*71.3)%700,2.4,2.4)}}
  if(p.num!==undefined&&p.num!==''){g.textAlign='center';g.textBaseline='middle';const bx=550,fx=184,ol=lum(I)>.5?'rgba(0,0,0,.55)':'rgba(255,255,255,.6)';if(k.p==='stripes'||k.p==='hoops'){R_(k.a,bx-78,96,156,212);R_(k.a,fx-86,136,172,112)}g.fillStyle=I;let fs=36;do{g.font=`700 ${fs}px Tajawal,Tahoma`;fs--}while(g.measureText(p.sn).width>150&&fs>14);g.fillText(p.sn,bx,122);
   g.font='400 168px Lalezar,Tahoma';g.save();g.translate(bx,232);g.scale(String(p.num).length>1?.70:.86,1);g.lineJoin='round';g.lineWidth=9;g.strokeStyle=ol;g.strokeText(p.num,0,0);g.fillText(p.num,0,0);g.restore();
-  /* اسم الدوري عالصدر، والرقم تحته */g.font='400 42px Lalezar,Tahoma';g.fillText('النشامى',fx,164);g.font='400 52px Lalezar,Tahoma';g.fillText(p.num,fx,222);g.font='400 40px Lalezar,Tahoma'}
+  /* شارة الدوري على الصدر، واسم الدوري بالمنتصف */
+  g.save();g.translate(246,129);g.fillStyle=I;
+  g.beginPath();g.moveTo(-17,-15);g.lineTo(17,-15);g.lineTo(15,7);g.lineTo(0,20);g.lineTo(-15,7);g.closePath();g.fill();
+  g.fillStyle=k.a;g.font='400 22px Lalezar,Tahoma';g.fillText('ن',0,1);g.restore();
+  g.fillStyle=I;g.font='400 46px Lalezar,Tahoma';g.fillText('النشامى',fx,195)}
  else if(p.ref){R_('#15161a',210,130,58,62);g.strokeStyle='#d8d8d8';g.lineWidth=2;g.strokeRect(210,130,58,62)}
  /* شورت: خط جانبي، طرف مخيّط، ورقم صغير */
- R_(sho,0,430,1024,280);{const tr=p.gk?k.a:k.a===sho?k.b:k.a,ls=lum(sho)>.5;for(const x of[196,560]){R_(tr,x-12,440,24,250);R_(sho,x-3,440,6,250)}R_(ls?'rgba(0,0,0,.16)':'rgba(255,255,255,.14)',0,670,1024,2);if(p.num!==undefined&&p.num!==''){g.fillStyle=ink(sho);g.font='400 44px Lalezar,Tahoma';g.textAlign='center';g.fillText(p.num,300,610)}}
+ R_(sho,0,430,1024,280);{const tr=p.gk?k.a:k.a===sho?k.b:k.a,ls=lum(sho)>.5;for(const x of[196,560]){R_(tr,x-5,440,10,250)}R_(ls?'rgba(0,0,0,.16)':'rgba(255,255,255,.14)',0,670,1024,2);if(p.num!==undefined&&p.num!==''){g.fillStyle=ink(sho);g.font='400 68px Lalezar,Tahoma';g.textAlign='center';g.fillText(p.num,300,610)}}
  /* جوارب: طيّة فوق وخطوط */
- {const sk=k.so||k.a;R_(sk,400,680,380,344);R_(k.b,400,700,380,26);R_(sk,400,710,380,5);R_(k.b,400,738,380,7);R_('rgba(0,0,0,.10)',400,728,380,3)}
+ {const sk=k.so||k.a;R_(sk,400,680,380,344);const trim=Math.abs(lum(sk)-lum(k.b))>.2?k.b:ink(sk);
+  for(const y of [705,718,731])R_(trim,400,y,380,7);
+  R_('rgba(0,0,0,.12)',400,744,380,4);
+  R_(trim,400,936,380,14)}
  /* حذاء كرة: x من الكعب للأصابع، y من فوق للنعل */
  const bc=p.ref?'#17181c':p.boot?p.boot:BOOTC[(p.i*3+p.t*2)%7],dk=lum(bc)<.25,ac=dk?'#e8e8e2':lum(bc)>.7?'#22252b':'#f4f4ee';R_(bc,0,700,396,324);
  {const L=g.createLinearGradient(0,712,0,985);L.addColorStop(0,'rgba(255,255,255,.10)');L.addColorStop(.45,'rgba(0,0,0,0)');L.addColorStop(1,'rgba(0,0,0,.34)');g.fillStyle=L;g.fillRect(0,700,396,324);
@@ -113,7 +120,7 @@ const flatMs=SUNS.map((l,k)=>{const m=new THREE.MeshBasicMaterial({color:'#04100
 for(const r of rigs)r.sh=flatMs.map((m,k)=>{const q=new THREE.SkinnedMesh(r.m.geometry,m);q.bind(r.m.skeleton,r.m.bindMatrix);q.frustumCulled=false;q.renderOrder=1+k*.01;r.root.add(q);return q});
 const GKC=[{a:'#a9cf2f',b:'#15171c',p:'plain',gl:'#f4f4ef',ga:'#d8401c'},{a:'#e2641c',b:'#15171c',p:'plain',gl:'#f2f2ee',ga:'#1f55d8'}],REFK={a:'#1b1d22',b:'#d9dde0',p:'plain',sh:'#1b1d22',so:'#1b1d22'},REFK2={a:'#e9e13b',b:'#1b1d22',p:'plain',sh:'#1b1d22',so:'#1b1d22'};
 function kitUp(){if(!G)return;const dark=G.kits.some(k=>lum(k.a)<.2);[...G.all,...G.refs].forEach((p,i)=>{const k=p.ref?(dark?REFK2:REFK):p.gk?GKC[p.t]:G.kits[p.t],r=rigs[i],mt=r.kit,key=[p.boot,p.t,p.i,p.num,p.name,k.a,k.b,k.p,p.gk,p.ref,p.ls].join();if(r.key!==key){const first=!mt.map;mt.map&&mt.map.dispose();mt.map=playerTex(p,k);if(first)mt.needsUpdate=true;r.key=key;if(k.p==='hoops'&&!p.gk){const q=new THREE.Color(k.b);mt.userData.h.value.set(q.r,q.g,q.b,1)}else mt.userData.h.value.set(0,0,0,0)}
- r.hs=p.hs;const fk=p.ref?900+p.i:(k0=>{let h=7;for(const c of k0)h=(h*31+c.charCodeAt(0))%9973;return h})(p.name);r.m.material=[skinMat(p.tone,p.beard,(p.gk?(p.gl||k.gl)+'/'+k.ga:'/')+'/'+(p.gk||p.ls?k.a+'/'+k.b:'/'),p.hair,fk,p.fa,p.hst),mt,hairMat(p.hair,'hair',fk,p.hst??HAIRAI[(p.hs+((p.i||0)*3+(p.t||0)*5))%8],p.fa),hairMat(p.hair,'brow',fk,0,p.fa)];r.m.geometry=bodyGeo[r.lod][r.hs];r.root.scale.set(p.size*p.wide,p.size,p.size*p.wide)})}
+ r.hs=p.hs;const fk=p.ref?900+p.i:(k0=>{let h=7;for(const c of k0)h=(h*31+c.charCodeAt(0))%9973;return h})(p.name);r.m.material=[skinMat(p.tone,p.beard,(p.gk?(p.gl||k.gl)+'/'+k.ga:'/')+'/'+(p.gk||p.ls?k.a+'/'+k.b:'/'),p.hair,fk,p.fa,p.hst),mt,hairMat(p.hair,'hair',fk,p.hst??HAIRAI[(p.hs+((p.i||0)*3+(p.t||0)*5))%8],p.fa),hairMat(p.hair,'brow',fk,0,p.fa)];r.m.geometry=bodyGeo[r.lod][r.hs];r.root.scale.set(p.size*p.wide*1.035,p.size,p.size*p.wide)})}
 /* مستوى التفاصيل حسب حجم اللاعب على الشاشة، واللي برا الكاميرا ما بينرسم */
 const lv_=new THREE.Vector3();function rigView(r,x,z){lv_.set(x,16,z);const d=lv_.distanceTo(camr.position),px=34*H*gl.getPixelRatio()/(2*d*Math.tan(camr.fov*.00873));lv_.project(camr);const m=1.12+Math.max(90/Math.max(d,60),24/(d*Math.tan(camr.fov*.00873))),vis=lv_.z<1&&Math.abs(lv_.x)<m&&Math.abs(lv_.y)<m+.2;r.root.visible=vis;const l=px>(r.lod?210:180)?0:1;if(l!==r.lod){r.lod=l;r.m.geometry=bodyGeo[l][r.hs]}for(let i=0;i<4;i++){const q=r.sh[i];q.visible=NIGHT&&i<PRE[Q.pre].sh;q.geometry=bodyGeo[1][r.hs]}return vis}
 /* ============ الحركة ============

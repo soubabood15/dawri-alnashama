@@ -48,13 +48,17 @@ function daylight(night){NIGHT=night;const u=gradeM.uniforms;skyU.value=night?1:
  crM.color.setScalar(night?.66:1);staffM.color.setScalar(night?.95:1.15);cityM.emissiveIntensity=night?1.3:0;
  floorM.color.set(night?'#8f9298':'#ffffff');grassM.color.set(night?'#a9b8a6':'#dfe3d6');u.ex.value=night?1.6:1.36;u.bl.value=night?.85:.3;u.sat.value=night?.76:.86;u.con.value=night?1.10:1.07;u.lo.value.set(night?.0:.012,night?.014:.012,night?.012:.02);u.hi.value.set(night?1:1.02,night?1.015:1,night?.965:.96);u.vg.value=night?.24:.2}
 /* ---------- الجمهور: بنصوّر مجسم اللاعب نفسه (4 وجوه × 4 شعر، إيدين تحت وفوق) وبنستعمل الصور بالمدرجات ---------- */
-function crowdShots(){const CW=96,CH=128,NX=8,NY=4,t=new THREE.WebGLRenderTarget(CW*NX,CH*NY,{type:THREE.HalfFloatType,generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter,samples:4});t.texture.anisotropy=4;
+function crowdShots(){const CW=TOUCH?128:192,CH=TOUCH?170:256,NX=8,NY=4,t=new THREE.WebGLRenderTarget(CW*NX,CH*NY,{type:THREE.HalfFloatType,generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter,samples:4});t.texture.anisotropy=8;
  const s=new THREE.Scene(),c=new THREE.OrthographicCamera(-10.5,10.5,40,12,1,200);s.add(new THREE.HemisphereLight('#ffffff','#565656',1.5));const k=new THREE.DirectionalLight('#ffffff',2.3);k.position.set(-3,6,5);s.add(k);c.position.set(0,0,80);c.lookAt(0,0,0);c.updateMatrixWorld();
  const r=rigs[0];r.sh.forEach(q=>q.visible=false);const par=r.root.parent,om=r.m.material,og=r.m.geometry,grey=new THREE.MeshStandardMaterial({color:'#c4c4c4',roughness:.9,normalMap:IMT.nrm,normalScale:new THREE.Vector2(1.6,1.6),side:THREE.DoubleSide}),B=r.B,sv=BN.map(n=>[B[n],B[n].rotation.clone(),B[n].position.clone()]),rs=r.root.scale.clone(),rp=r.root.position.clone(),rq=r.root.quaternion.clone(),rv=r.root.visible;
  s.add(r.root);r.root.position.set(0,0,0);r.root.quaternion.identity();r.root.scale.setScalar(1);r.root.visible=true;for(const n of BN)B[n].rotation.set(0,0,0);
  const cc=new THREE.Color();gl.getClearColor(cc);const ca=gl.getClearAlpha(),ac=gl.autoClear,se=gl.shadowMap.enabled;gl.setClearColor('#000',0);gl.setRenderTarget(t);gl.clear();gl.autoClear=false;
  for(let y=0;y<NY;y++)for(let x=0;x<NX;x++){const v=y*4+(x&3),up=x>3,i=v%4,j=(v*3+(v>>2))%4;r.m.material=[skinMat([0,1,2,1][i],v%3,'',FANHAIR[(v>>1)%4],v*7+3),grey,hairMat(FANHAIR[(v>>1)%4],'hair',v*7+3,[0,4,2,8][j]),hairMat('#14100d','brow',v*7+3)];r.m.geometry=bodyGeo[1][j];
-  const w=((v*37)%7-3)*.05;B.aL.rotation.set(up?-2.75+w:-.25,0,up?.28+w:.10);B.aR.rotation.set(up?-2.65-w:-.25,0,up?-.28+w:-.10);B.eL.rotation.set(up?-.35:-.95-w,0,up?0:-.35);B.eR.rotation.set(up?-.4+w:-.95+w,0,up?0:.35);B.head.rotation.set(.05,w*4,w);B.ch.rotation.y=w*2;
+  const w=((v*37)%7-3)*.05;B.aL.rotation.set(up?-2.75+w:-.25,0,up?.28+w:.10);B.aR.rotation.set(up?-2.65-w:-.25,0,up?-.28+w:-.10);B.eL.rotation.set(up?-.35:-.95-w,0,up?0:-.35);B.eR.rotation.set(up?-.4+w:-.95+w,0,up?0:.35);B.head.rotation.set(.05+w*.6,w*4,w);B.ch.rotation.y=w*2;
+  // خلي بعض المشجعين يرفعوا إيد واحدة، والباقي يصفقوا أو يتابعوا المباراة.
+  if(up&&v%3===0){B.aR.rotation.set(-.55,0,-.12);B.eR.rotation.set(-1.1,0,.3)}
+  if(!up&&v%3===1){B.aL.rotation.set(-.72,0,.16);B.aR.rotation.set(-.72,0,-.16);B.eL.rotation.set(-1.45,0,-.52);B.eR.rotation.set(-1.45,0,.52)}
+  c.top=up?43:40;c.bottom=c.top-28;c.updateProjectionMatrix();
   t.viewport.set(x*CW,y*CH,CW,CH);t.scissor.set(x*CW,y*CH,CW,CH);t.scissorTest=true;gl.setRenderTarget(t);gl.render(s,c)}
  /* المنظّمين والمصورين: جسم كامل */
  const t2=new THREE.WebGLRenderTarget(512,192,{type:THREE.HalfFloatType,generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter,samples:4});c.left=-12;c.right=12;c.top=35.4;c.bottom=-.6;c.updateProjectionMatrix();gl.setRenderTarget(t2);gl.clear();
