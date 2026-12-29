@@ -27,19 +27,19 @@ const grassM=new THREE.MeshLambertMaterial();grassM.onBeforeCompile=s=>{s.unifor
   float a=length(q-vec2(F.x-208.,0.));d=min(d,max(a-.9,0.));if(q.x<F.x-312.)d=min(d,abs(a-173.));
   if(q.x<F.x&&q.y<F.y)d=min(d,abs(length(q-F)-19.));return d;}
  `+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
- {vec2 p=vW.xz;vec3 b=texture2D(uB,p/60.).rgb;
+ {vec2 p=vW.xz;vec3 b=texture2D(uB,p/60.,-.6).rgb;
   if(vLay>0.&&b.b<vLay*.94)discard;
-  vec3 b2=texture2D(uB,mat2(.8,.6,-.6,.8)*p/223.).rgb;
+  vec3 b2=texture2D(uB,mat2(.8,.6,-.6,.8)*p/223.,-.5).rgb;
   float dist=length(cameraPosition-vW),far=smoothstep(700.,2300.,dist);
   float big=texture2D(uC,p/1680.).r,mid=texture2D(uC,p/304.).g;
   /* قصّة العشب: اللون بيتغير حسب زاوية النظر مثل الحقيقي */
-  float u=(p.x+${HX.toFixed(1)})/${(PW/20).toFixed(3)},fu=abs(fract(u)-.5),ed=smoothstep(.5,.47,fu);
+  float u=(p.x+${HX.toFixed(1)})/${(PW/20).toFixed(3)},fu=abs(fract(u)-.5),ed=smoothstep(.5,.488,fu);
   float st=(mod(floor(u),2.)*2.-1.)*ed;vec2 vd=normalize(cameraPosition.xz-p);
   float mow=st*(.055+.10*abs(vd.y));
-  float w=(p.y+${HY.toFixed(1)})/${(PH/12).toFixed(2)};mow+=(mod(floor(w),2.)*2.-1.)*smoothstep(.5,.47,abs(fract(w)-.5))*.045*abs(vd.x);
+  float w=(p.y+${HY.toFixed(1)})/${(PH/12).toFixed(2)};mow+=(mod(floor(w),2.)*2.-1.)*smoothstep(.5,.488,abs(fract(w)-.5))*.045*abs(vd.x);
   vec3 c=mix(${glc('#476f33')},${glc('#64863f')},clamp(.5+mow*2.6,0.,1.));
-  c*=.86+.28*big;c=mix(c,${glc('#8b9a45')},smoothstep(.52,.85,mid)*.22);
-  float lit=mix(b.r,.52,far*.55);c*=.34+1.30*lit;c*=.80+.40*b2.r;
+  c*=.86+.28*big;c=mix(c,${glc('#8b9a45')},smoothstep(.52,.85,mid)*.08);
+  float lit=mix(b.r,.52,far*.35);c*=.34+1.30*lit;c*=.80+.40*b2.r;
   c=mix(c,c*vec3(1.45,1.12,.75),smoothstep(.55,.95,b.g)*.55);
   /* اهتراء خفيف قدام المرمى وبنص الملعب */
   vec2 q=abs(p);float wear=max(smoothstep(110.,10.,length((q-vec2(${Math.floor(HX-20)}.,0.))*vec2(1.2,.62))),smoothstep(44.,4.,length(p))*.55);

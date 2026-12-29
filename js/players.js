@@ -37,7 +37,7 @@ const keep=(o,k,m)=>{o[k]=m;SKEYS.push([o,k]);if(SKEYS.length>200){const[a,b]=SK
 const hairMs={};const hairMat=(c,k,fk=0)=>{const key=[c,k,fk].join();if(hairMs[key])return hairMs[key];const m=new THREE.MeshStandardMaterial({map:IMT[k],color:c,roughness:.74,alphaTest:k==='brow'?.22:.3,alphaToCoverage:true,side:THREE.DoubleSide}),f=faceOf(fk);m.onBeforeCompile=s=>{faceU(s,f);s.vertexShader=FACE+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ntransformed=faceM(transformed);')};m.customProgramCacheKey=()=>'hair';return keep(hairMs,key,m)};
 /* اللبس: طيّات القماش من صورة بروز حقيقية، والأطراف بترفرف مع السرعة */
 const clothT={value:0},kitMat=()=>{const v={value:0},m=new THREE.MeshStandardMaterial({roughness:.74,metalness:0,normalMap:IMT.nrm,normalScale:new THREE.Vector2(1.25,1.25),side:THREE.DoubleSide});m.userData.v=v;
- m.onBeforeCompile=s=>{s.uniforms.uCT=clothT;s.uniforms.uV=v;s.vertexShader='uniform float uCT,uV;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+ m.onBeforeCompile=s=>{s.uniforms.uCT=clothT;s.uniforms.uV=v;/* الرقم والاسم أوضح من بعيد */s.fragmentShader=s.fragmentShader.replace('#include <map_fragment>','diffuseColor*=texture2D(map,vMapUv,-.8);');s.vertexShader='uniform float uCT,uV;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
  float hem=step(.59,uv.y)*smoothstep(.76,.60,uv.y)+step(uv.y,.57)*step(.33,uv.y)*smoothstep(.50,.38,uv.y);
  transformed+=normal*hem*(.03+uV*.30)*sin(uCT*(5.+uV*10.)+position.y*1.5+position.x*1.9+position.z*1.3);`)};return m};
 const shade=(h,f)=>{const n=parseInt(h.slice(1),16),c=v=>clamp(Math.round(v*f),0,255);return`rgb(${c(n>>16)},${c(n>>8&255)},${c(n&255)})`};

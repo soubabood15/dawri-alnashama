@@ -1,11 +1,12 @@
 'use strict';
 /* ============ الرسم ثلاثي الأبعاد ============ */
 const cv=$('#c');let W=0,H=0,port=false,TOUCH=matchMedia('(pointer:coarse)').matches;
-const Q={cap:2,slow:0,lvl:0,lock:/[?&]q=high/.test(location.search)};
+/* الدقة: الشاشات العادية بنرسم إلها أكبر من حجمها وبنصغّر، فالحواف والعشب بيطلعوا حادّين. KQ = نسبة كل درجة جودة */
+const KQ=[1,.78,.6,.46],Q={lvl:0,n:0,sum:0,t0:0,bad:0,from:0,ref:0,cap:0,good:0,wait:12,lock:/[?&]q=high/.test(location.search)};
 let gl;try{gl=new THREE.WebGLRenderer({canvas:cv,antialias:true,powerPreference:'high-performance'})}catch(e){document.body.innerHTML='<div class="screen"><div class="wrap"><h2>المتصفح ما بيدعم الرسم ثلاثي الأبعاد</h2><p class="lead">فعّل WebGL أو تسريع الرسوميات من إعدادات المتصفح، أو جرّب Chrome أو Safari محدّث.</p></div></div>';throw e}
 gl.toneMapping=THREE.ACESFilmicToneMapping;gl.toneMappingExposure=1.12;gl.shadowMap.enabled=true;gl.shadowMap.type=THREE.PCFShadowMap;
 const scene=new THREE.Scene(),camr=new THREE.PerspectiveCamera(32,1,10,14500),V=THREE.Vector3;scene.fog=new THREE.Fog('#c3d0da',2400,9600);
-function size(){W=innerWidth;H=innerHeight;port=H>W*1.05;gl.setPixelRatio(Math.min(Q.cap,devicePixelRatio||1));gl.setSize(W,H,false);camr.aspect=W/H;camr.updateProjectionMatrix()}
+function size(){W=innerWidth;H=innerHeight;port=H>W*1.05;const d=devicePixelRatio||1,top=Math.max(Math.min(d,2),Math.min(d<1.9?d*1.5:d,2.5,Math.sqrt(5.5e6/(W*H))));gl.setPixelRatio(Math.max(Math.min(d,.9),top*KQ[Q.lvl]));gl.setSize(W,H,false);camr.aspect=W/H;camr.updateProjectionMatrix()}
 addEventListener('resize',size);
 const tex=(w,h,f,srgb=true)=>{const c=document.createElement('canvas');c.width=w;c.height=h;f(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);if(srgb)t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=Math.min(16,gl.capabilities.getMaxAnisotropy());return t};
 const lam=(c,o={})=>new THREE.MeshLambertMaterial({color:c,...o});
@@ -22,9 +23,10 @@ void main(){vec3 d=normalize(p);float h=max(d.y,0.);vec3 k=mix(vec3(.86,.88,.87)
  vec2 q=d.xz/(h+.12)*1.5;float c=vn(q)*.5+vn(q*2.1+4.)*.27+vn(q*4.3+9.)*.15+vn(q*9.+2.)*.08;k=mix(k,vec3(.97,.97,.96),smoothstep(.54,.86,c)*smoothstep(.03,.16,h)*.75);
  float s=max(dot(d,normalize(vec3(-330.,300.,300.))),0.);k+=vec3(1.,.86,.62)*(pow(s,8.)*.14+pow(s,220.)*.6);gl_FragColor=vec4(k,1.);}`}));
 /* لوحات */
-const adDraw=(g,w,h)=>{const t=['دوري النشامى','يلا يا أردن','كرة قدم وبس','العب نظيف'],c=['#0b3a22','#b8232b','#f4f4ee','#14161a'],f=['#f8cf1d','#fff','#0b3a22','#fff'];for(let i=0;i<8;i++){g.fillStyle=c[i%4];g.fillRect(i*256,0,256,h);g.fillStyle=f[i%4];g.font='44px Lalezar,Tahoma';g.textAlign='center';g.textBaseline='middle';g.fillText(t[i%4],i*256+128,37)}},adT=tex(2048,64,adDraw),adRedraw=()=>{adDraw(adT.image.getContext('2d'),2048,64);adT.needsUpdate=true};
+const adDraw=(g,w,h)=>{const t=['دوري النشامى','يلا يا أردن','كرة قدم وبس','العب نظيف'],c=['#0b3a22','#b8232b','#f4f4ee','#14161a'],f=['#f8cf1d','#fff','#0b3a22','#fff'];for(let i=0;i<4;i++){g.fillStyle=c[i];g.fillRect(i*1024,0,1024,h);g.fillStyle=f[i];g.font='92px Lalezar,Tahoma';g.textAlign='center';g.textBaseline='middle';g.fillText(t[i],i*1024+512,60)}},adT=tex(4096,128,adDraw),adRedraw=()=>{adDraw(adT.image.getContext('2d'),4096,128);adT.needsUpdate=true};adT.wrapS=THREE.RepeatWrapping;
 const adM=new THREE.MeshBasicMaterial({map:adT,color:'#d8d8d8'}),adB=lam('#c9ccce');
-function board(len,x,z,ry){const m=add(new THREE.BoxGeometry(len,24,4),[adB,adB,adB,adB,adM,adB],x,12,z);m.rotation.y=ry;return m}
+/* كل لوحة 192 وحدة مهما كان طول السور، فالكلام ما بينمط */
+function board(len,x,z,ry){const bg=new THREE.BoxGeometry(len,24,4),bu=bg.attributes.uv,bn=Math.max(1,Math.round(len/192))/4;for(let i=0;i<bu.count;i++)bu.setX(i,bu.getX(i)*bn);const m=add(bg,[adB,adB,adB,adB,adM,adB],x,12,z);m.rotation.y=ry;return m}
 board(PW+120,0,-HY-68,0);const adN=board(PW+120,0,HY+68,Math.PI);for(const s of[-1,1]){for(const k of[-1,1])board(HY-60,s*(HX+66),k*(HY/2+80),-s*Math.PI/2);board(222,s*(HX+100),0,-s*Math.PI/2)}
 /* المرمى: قوائم 12سم، شبكة صندوق مشدودة على أعمدة خلفية ومرتخية شوي، وعيون الشبكة 12سم */
 const nets=[],netT=tex(128,128,g=>{g.clearRect(0,0,128,128);g.strokeStyle='#fff';g.lineWidth=5.5;for(const k of[0,32,64,96,128]){g.beginPath();g.moveTo(k,0);g.lineTo(k,128);g.moveTo(0,k);g.lineTo(128,k);g.stroke()}g.fillStyle='#fff';for(let i=0;i<=4;i++)for(let j=0;j<=4;j++){g.beginPath();g.arc(i*32,j*32,4.6,0,7);g.fill()}});netT.wrapS=netT.wrapT=THREE.RepeatWrapping;netT.anisotropy=16;

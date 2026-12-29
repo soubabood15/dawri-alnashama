@@ -18,7 +18,7 @@ function between(){const near=(o,p)=>Math.abs(o.x-p.x)+Math.abs(o.y-p.y)<30,B=PR
 /* الكاميرا */
 const cp=new V(0,300,600),ct=new V(),np=new V(),nt=new V();let cut=true,cmode='';
 const lk=new V(1,0,0),CF={x:0,z:-1};let lang=0;
-function camera(dt,vw){const b=vw.ball,bx=b.x-HX,bz=b.y-HY;let mode='play',fov=port?56:32,k=3.4;if(G.cut){cut=true;G.cut=false}
+function camera(dt,vw){const b=vw.ball,bx=b.x-HX,bz=b.y-HY;let mode='play',fov=port?47:29,k=3.4;if(G.cut){cut=true;G.cut=false}
  if(G.demo){mode='demo';const a=G.time*.05+.6;fov=port?62:42;np.set(Math.cos(a)*980,215+40*Math.sin(a*2),Math.sin(a)*700);nt.set(bx*.3,20,bz*.3-20)}
  else if(G.state==='replay'){const s=goalX(G.scT)?1:-1,sd=G.rside;mode='rep'+(G.rf>G.rcut?2:1);fov=port?56:38;if(mode==='rep1'){np.set(clamp(bx-s*170,-HX+30,HX-30),40,clamp(bz+sd*160,-HY,HY));nt.set(bx+s*46,16,bz);k=5}else{np.set(s*(HX+88),66,sd*104);nt.set(lerp(s*(HX-70),bx,.75),14,bz*.8);k=6}}
  else if(G.state==='goal'){const c=G.sc||G.pl[G.scT][ST];fov=port?52:34;const s=Math.sign(c.y-HY)||1;if(G.st>2.3){mode=G.leg?'leg':'play'}else{mode='cel';const u=goalX(G.scT)?1:-1;const ex=u*(HX+34)-(c.x-HX),ez=s*(HY+42)-(c.y-HY),eD=Math.hypot(ex,ez)||1,eK=Math.min(1,125/eD);np.set(c.x-HX+ex*eK,31,c.y-HY+ez*eK);nt.set(c.x-HX,23,c.y-HY);fov=port?50:34;k=5}}
@@ -69,7 +69,15 @@ function render(dt){
  const show=ui0&&c&&(G.charge>0||G.stam<.98);bar.style.display=show?'':'none';if(show){pv.set(c.x-HX,56,c.y-HY).project(camr);bar.style.transform=`translate(${(pv.x*.5+.5)*W-27}px,${(.5-pv.y*.5)*H-8}px)`;const q=G.charge>0?G.charge:G.stam;barI.style.width=q*100+'%';barI.style.background=G.charge>0?(q>.82?'#e8352c':'#f8cf1d'):(q<.25?'#e8352c':'#fff');bar.style.height=G.charge>0?'8px':'4px'}
  mini()}
 /* الجودة بتنزل بالتدريج وبدون ما نعيد تجميع الـ shaders بنص اللعب (كانت تعمل تجميدة) */
-function quality(d){if(Q.lock||G.paused||document.hidden)return;if(gl.shadowMap.autoUpdate===false&&(Q.fr=(Q.fr||0)+1)%2===0)gl.shadowMap.needsUpdate=true;if(d>.09||performance.now()<Q.t0)return;Q.slow=clamp(Q.slow+(d>.0225?1:-.7),0,70);if(Q.slow>=70&&Q.lvl<3){Q.lvl++;Q.slow=0;Q.t0=performance.now()+1500;Q.cap=Math.min(Q.cap,[0,1.5,1.15,.9][Q.lvl]);if(Q.lvl===2)gl.shadowMap.autoUpdate=false;if(Q.lvl===3)crowdMesh.thin(.5);size()}}
+function setQ_(l){const o=Q.lvl;Q.lvl=l;gl.shadowMap.autoUpdate=l<2;gl.shadowMap.needsUpdate=true;if((l===3)!==(o===3))crowdMesh.thin(l===3?.5:1);Q.t0=performance.now()+1200;Q.n=Q.sum=0;size()}
+/* بنقيس معدل كل 60 فريم. إذا بطيء بننزل درجة، وإذا نزلنا درجتين وما فرق فالجهاز محدود على 30 فريم (توفير بطارية) وبنرجّع الوضوح. وإذا ارتاح الجهاز بنرجع نطلع */
+function quality(d){if(Q.lock||G.paused||document.hidden)return;if(gl.shadowMap.autoUpdate===false&&(Q.fr=(Q.fr||0)+1)%2===0)gl.shadowMap.needsUpdate=true;if(d>.09||performance.now()<Q.t0)return;
+ Q.sum+=d;if(++Q.n<60)return;const a=Q.sum/Q.n;Q.sum=Q.n=0;
+ if(a>.0225){Q.good=0;if(Q.up){Q.up=0;Q.wait=Math.min(300,Q.wait*3)}if(Q.cap&&a<Q.cap*1.25)return;
+  if(Q.bad&&a<Q.ref*.88)Q.bad=0;if(!Q.bad){Q.ref=a;Q.from=Q.lvl}
+  if(Q.bad>=2){Q.bad=0;Q.cap=a;setQ_(Q.from);return}
+  if(Q.lvl<3){Q.bad++;setQ_(Q.lvl+1)}else if(Q.bad){Q.bad=0;Q.cap=a;setQ_(Q.from)}return}
+ Q.bad=0;Q.cap=0;if(a>.0185||!Q.lvl){Q.good=0;return}Q.good+=a*60;if(Q.good>Q.wait){Q.good=0;Q.up=1;setQ_(Q.lvl-1)}}
 
 /* تحضير كل شي قبل القائمة: بنرسم المشهد كامل مرة وحدة، عشان ما يتحمّل إشي بنص المباراة */
 function warm(){const off=[];scene.traverse(o=>{if(o.frustumCulled&&(o.isMesh||o.isSprite)){o.frustumCulled=false;off.push(o)}});const t=turf&&turf.visible;if(turf)turf.visible=true;trail.forEach(m=>m.visible=true);pring.visible=true;gl.render(scene,camr);if(turf)turf.visible=t;off.forEach(o=>o.frustumCulled=true)}

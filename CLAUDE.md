@@ -11,6 +11,6 @@
 - Input: `inp.<action>Hit/Held/Rel` for pass, thru, lob, shoot, sw. Keyboard, touch and gamepad all go through `act_()`. Stick direction is relative to the camera (`CF`).
 - Stadium (`amman.js`) is built at 12.4 units/m, then everything it adds to the scene is moved into `world`, scaled by `WS`. Grass and lines (`grass.js`) are computed in the shader at real scale. `sectors()` splits crowds/seats/buildings so off-screen parts are culled; `rigView()` culls players and picks their LOD.
 - Player mesh is `body-data.js` (MakeHuman, CC0). Motion is `moves-data.js` (CMU mocap): upper body plays the clip, legs follow the recorded foot path through IK stretched to the real speed, so feet don't slide. `strideL(v)` must match the clips' stride.
-- `?q=high` locks graphics quality; otherwise it drops automatically on slow devices.
+- `?q=high` locks graphics quality; otherwise `quality()` steps it down on slow devices and back up when they recover (`KQ`, `setQ_`). A steady 30 fps cap is detected and keeps full quality. `size()` supersamples on 1x screens.
 - UI text is Jordanian Arabic, RTL. No club crests and no real player likenesses.
 - `vendor/three.bundle.js` is built from `vendor/three-entry.js`: `npx esbuild vendor/three-entry.js --bundle --minify --format=iife --outfile=vendor/three.bundle.js` (needs `three` installed).

@@ -91,3 +91,5 @@ tr.me td{background:var(--card);color:#1c1a05;font-weight:700}
 .nums{display:flex;flex-wrap:wrap;gap:8px 26px}.nums b{display:block;font:400 32px/1 Lalezar,Tahoma;color:var(--card)}.nums span{color:var(--dim)}
 input.fld{font:700 20px/1 Tajawal,Tahoma;color:#1c1a05;background:var(--chalk);border:0;border-radius:7px;padding:13px 14px 11px;user-select:text;-webkit-user-select:text;touch-action:auto}
 .opt.wrapy .seg{flex-wrap:wrap}@media (max-width:560px){.lcard{grid-template-columns:1fr}.ctl td,.ctl th{padding:6px;font-size:14px}}
+/* جوال بالطول: الصوت تحت زر ملء الشاشة، عشان وقت المباراة ما يتغطّى */
+@media (max-width:640px) and (orientation:portrait){#bFull{left:max(8px,env(safe-area-inset-left))}#bSnd{top:calc(max(8px,env(safe-area-inset-top)) + 52px)}}
