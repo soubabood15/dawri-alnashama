@@ -13,7 +13,7 @@ let G=null;
 /* عشوائية ببذرة جوا حالة المباراة: السيرفر والجهاز بيطلعوا بنفس النتيجة */
 const rnd=()=>{if(!G)return R();let a=G.seed=(G.seed+0x6D2B79F5)|0;a=Math.imul(a^a>>>15,1|a);a=a+Math.imul(a^a>>>7,61|a)^a;return((a^a>>>14)>>>0)/4294967296};
 /* dev = أزرار هالجهاز. inp = أوامر الفريق اللي عم نحسبه هلأ (نفس dev بالمباراة العادية) */
-const mkInp=()=>({x:0,y:0,sx:0,sy:0,run:false,mod:false,passHit:false,passHeld:false,thruHit:false,lobHeld:false,lobRel:false,lobHit:false,shootHeld:false,shootRel:false,shootHit:false,swHit:false,swHeld:false,skillHit:false,skillHeld:false}),dev=mkInp();let inp=dev;
+const mkInp=()=>({x:0,y:0,sx:0,sy:0,run:false,mod:false,passHit:false,passHeld:false,thruHit:false,thruHeld:false,lobHeld:false,lobRel:false,lobHit:false,shootHeld:false,shootRel:false,shootHit:false,swHit:false,swHeld:false,skillHit:false,skillHeld:false}),dev=mkInp();let inp=dev;
 const clrI=i=>{i.passHit=i.thruHit=i.lobHit=i.lobRel=i.shootHit=i.shootRel=i.swHit=i.skillHit=false},clearHits=()=>{if(G&&G.vs){clrI(G.U[0].inp);clrI(G.U[1].inp)}else clrI(inp)};
 /* لاعب حقيقي بكل فريق (G.vs): لكل فريق حالة تحكم خاصة فيه، وside(t) بتبدّل بينهم. بدون vs الفريق دايماً 0 وما بتعمل إشي */
 const UF=['ctrl','charge','chK','stam','swT','qP','qS','qT','qL'],side=t=>{if(!G.vs||G.ut===t||t>1)return;const a=G.U[G.ut],b=G.U[t];for(const k of UF){a[k]=G[k];G[k]=b[k]}G.ut=t;inp=b.inp},eachSide=f=>{if(!G.vs)return f();const u=G.ut;side(0);f();side(1);f();side(u)};
@@ -31,9 +31,19 @@ function newMatch(o){
  G.all=[...G.pl[0],...G.pl[1]];G.on=[G.pl[0].slice(),G.pl[1].slice()];
  G.refs=[0,1,2].map(i=>({ref:1,t:2,i,x:HX,y:i?i===1?-16:PH+16:HY-90,vx:0,vy:0,fx:0,fy:i===1?1:-1,run:0,spd:0,slide:0,dive:0,stun:0,fall:0,jump:0,bump:0,thr:0,tak:0,kickT:0,sig:0,sk:'',tone:i,wide:1,size:1,hs:i,beard:i%3,hair:'#1a1512'}));
  G.act=[...G.all,...G.refs];G.k=o.vs?[1,1]:[1+(A.s-77)*.003,(1+(B.s-77)*.003)*G.lv.spd];G.cs=o.cs||[celSlots(typeof store!=='undefined'&&store.get('cel',null)),CELDEF];
- if(o.leg){const p=G.leg=G.pl[0][o.leg.pos],s=o.leg.sk;p.sk=.93+s.spd*.0016;p.sh=1.5-s.sho*.011;p.pa=1.5-s.pas*.011;p.dr=s.dri/70;p.df=s.def/65;p.en=s.sta/65;Object.assign(p,{tone:o.leg.tone,hs:o.leg.hs,hair:o.leg.hair,beard:o.leg.beard});G.lpop=[];G.lr={r:6,g:0,a:0,ps:0,tk:0,sh:0,ls:0}}
+ if(o.leg){const p=G.leg=G.pl[0][o.leg.pos],s=o.leg.sk;p.sk=.93+s.spd*.0016;p.sh=1.5-s.sho*.011;p.pa=1.5-s.pas*.011;p.dr=s.dri/70;p.df=s.def/65;p.en=s.sta/65*(.65+.35*(o.leg.en??100)/100);if((o.leg.en??100)<35)p.sk-=.025;for(const k of o.leg.pk||[])PERK[k]&&PERK[k][2](p);G.tr=o.leg.trust??50;G.creq=null;G.creqT=22;G.ck='';Object.assign(p,{tone:o.leg.tone,hs:o.leg.hs,hair:o.leg.hair,beard:o.leg.beard});G.lpop=[];G.lr={r:6,g:0,a:0,ps:0,tk:0,sh:0,ls:0,cq:0}}
  kickoff(0,true);return G}
-const rate=(p,v,k)=>{if(G.leg&&p===G.leg){if(G.lpop)G.lpop.push([v,k||'']);G.lr.r=clamp(G.lr.r+v,3,10);if(k)G.lr[k]++}};
+/* كن أسطورة: صفات خاصة بتغيّر اللعب فعلاً */
+const PERK={bolt:['انطلاقة البرق','أسرع بالسبرنت',p=>{p.sk+=.028}],cannon:['رجل مدفع','تسديدك أقوى وأدق',p=>{p.sh*=.88;p.pwr=1.09}],vision:['عين الصقر','باصاتك أدق وبيجوك زملاءك أكثر',p=>{p.pa*=.7;p.vis=1}],glue:['الكورة لازقة','أصعب يقطعوها منك',p=>{p.dr*=1.2}],wall:['قاطع الطريق','بتقطع كرات أكثر',p=>{p.df*=1.25}],lungs:['رئة حديد','سبرنت أطول',p=>{p.en*=1.35}]};
+/* طلب الكرة: pass على رجله، thru بالمساحة، lob عالية، shoot بيقول لزميله يسدد. الثقة بتقرر إذا بيردّوا */
+function legCall(k){if(G.call>0&&G.ck===k)return;const o=G.ball.own,q=G.leg,d=hyp(q.x-o.x,q.y-o.y);G.ck=k;G.call=0;if(o.gk)return;
+ if(k==='shoot'){if(hyp(goalX(0)-o.x,CY-o.y)<520){G.call=1.2;G.lpop.push([0,'cSh'])}else G.lpop.push([0,'cFar']);return}
+ if(isOff(q)){G.lpop.push([0,'cOff']);return}const lane=laneBlock(o,q),open=openAt(0,q.x,q.y);if(k==='pass'&&lane<10||d<45||rnd()>.35+G.tr*.006+(open>60?.2:0)+(q.vis?.12:0)){G.lpop.push([0,lane<10?'cCl':'cNo']);return}G.call=1.6;G.lpop.push([0,'cYes'])}
+/* طلب المدرب: مهمة قصيرة بوقت أثناء اللعب */
+const CREQ={ps:['مرّر 3 باصات صح',3,45],tk:['اقطع كورة',1,45],sh:['سدّد على المرمى',1,45]};
+function legCoach(dt){const l=G.lr;if(G.leg.off)return;if(G.creq){const c=G.creq;c.t-=dt;if(l[c.k]-c.b>=CREQ[c.k][1]){G.creq=null;l.cq++;rate(G.leg,.25,'cq');G.tr=clamp(G.tr+5,0,100);G.creqT=22+rnd()*14}else if(c.t<=0){G.creq=null;G.tr=clamp(G.tr-2,0,100);G.lpop.push([0,'cqX']);G.creqT=22+rnd()*14}}
+ else if((G.creqT-=dt)<=0&&G.hl-G.t>20){const i=G.leg.i,L=i>7?['sh','ps','sh']:i>4?['ps','tk','sh']:['tk','ps','tk'],k=L[rnd()*3|0];G.creq={k,b:l[k],t:CREQ[k][2]}}}
+const rate=(p,v,k)=>{if(G.leg&&p===G.leg){G.tr=clamp(G.tr+v*5,0,100);if(G.lpop)G.lpop.push([v,k||'']);G.lr.r=clamp(G.lr.r+v,3,10);if(k&&k!=='cq')G.lr[k]++}};
 function homeXY(p,b){const f=FORM[p.i],rel=fwd(p.t,b.x)/PW,has=G.poss===p.t;
  let hx=f[0]+(rel-.5)*.62+(has?.07:-.05);if(p.i===ST)hx=Math.max(hx,.36);if(p.i<5)hx=Math.min(hx,p.i===2||p.i===3?.54:has?.72:.6);hx=clamp(hx,.07,.93);
  let hy=(p.t?1-f[1]:f[1])*(has?.9:.72)+(has?.05:.14)+(b.y/PH-.5)*(has?.2:.36);p.wob+=DT*.5;hx+=Math.sin(p.wob*1.3)*.014;hy+=Math.cos(p.wob)*.02;
@@ -50,7 +60,7 @@ function kickoff(t,first){
 function own(p){const b=G.ball,pv=b.lastP;if(G.offs){if(p===G.offs)return offside(p);G.offs=null}
  if(b.to&&pv&&pv!==p&&pv.t===p.t&&b.last===p.t){G.stats.pc[p.t]++;rate(pv,.07,'ps');G.asT=G.time;G.as=pv}else if(b.to&&b.last!==p.t&&pv)rate(pv,-.08);
  if(pv&&pv.t!==p.t){if(p===G.leg)rate(p,.12,'tk');G.as=null}
- b.own=p;b.last=p.t;b.lastP=p;b.shot=0;b.to=null;b.cu=0;b.vx=b.vy=b.vz=0;p.ownT=0;p.think=.15+rnd()*lvOf(p).think;G.poss=p.t;G.call=0;
+ b.own=p;b.last=p.t;b.lastP=p;b.shot=0;b.to=null;b.cu=0;b.vx=b.vy=b.vz=0;p.ownT=0;p.think=.15+rnd()*lvOf(p).think;G.poss=p.t;if(p===G.leg||!G.leg||p.t)G.call=0;
  side(p.t);if(p.t===G.ut&&!G.leg){if(!p.gk){if(G.ctrl!==p){G.ctrl=p;G.charge=0;G.chK=''}}else G.ctrl=near(p.t,p.x+sgn(p.t)*220,p.y)}}
 function near(t,x,y,ex){let r=null,d=1e9;for(const p of act(t)){if(p.gk||p===ex)continue;const q=hyp(p.x-x,p.y-y)+(p.stun>0||p.fall>0?140:0);if(q<d){d=q;r=p}}return r}
 function setCtrl(){const b=G.ball;if(G.leg){G.ctrl=G.leg;return}eachSide(()=>{G.ctrl=b.own&&b.own.t===G.ut&&!b.own.gk?b.own:near(G.ut,b.x,b.y)})}
@@ -60,18 +70,23 @@ function fly(s,h){
  if(s.cu){const a=s.cu*h,c=Math.cos(a),n=Math.sin(a),x=s.vx*c-s.vy*n;s.vy=s.vx*n+s.vy*c;s.vx=x;s.cu*=Math.exp(-(s.z>.6?.55:2.6)*h)}
  s.x+=s.vx*h;s.y+=s.vy*h;
  if(s.z>.02||s.vz>0){s.z+=s.vz*h;s.vz-=GRAV*h;const k=Math.exp(-KA*h);s.vx*=k;s.vy*=k;
-  if(s.z<=0){s.z=0;const v=-s.vz;if(v>26){s.vz=v*(v>150?.5:.58);s.vx*=.8;s.vy*=.8;s.hit=v}else s.vz=0}}
+  if(s.z<=0){s.z=0;const v=-s.vz;if(v>26){s.vz=v*(v>150?.5:.58);/* النطّة الواطية بتزحلق عالعشب وما بتخسر سرعة كثير */const f=1-.2*Math.min(1,v/95);s.vx*=f;s.vy*=f;s.hit=v}else s.vz=0}}
  else{const v=hyp(s.vx,s.vy);if(v>0){const n=Math.max(0,v*Math.exp(-KG*h)-CG*h)/v;s.vx*=n;s.vy*=n}}}
 const bs_={},copyB=()=>{const b=G.ball;bs_.x=b.x;bs_.y=b.y;bs_.z=b.z;bs_.vx=b.vx;bs_.vy=b.vy;bs_.vz=b.vz;bs_.cu=b.cu;return bs_};
 /* سرعة التمريرة الأرضية اللي بتوصل المسافة d بسرعة va، ومعها الوقت */
 function rollV(d,va){let v=va+KG*d+30,T=0;const c=CG/KG;for(let i=0;i<4;i++){T=Math.log((v+c)/(va+c))/KG;v=va+KG*d+CG*T}return[Math.min(v,640),T]}
+/* الباص القوي: الكرة بترتفع عن العشب، بتنزل، بتنط نطّة أو ثنتين وبتوصل لتحت. L من 0 لـ1 قوة الضربة.
+   بنجرّب الطيران نفسه (fly) لحد ما نلاقي السرعة اللي بتوصل المسافة d بسرعة va */
+const dv_={};function driveV(d,va,L){const t0=(.66+.38*L)*d/(va+.3*d+60),top=Math.min(10+33*L,GRAV*t0*t0/8);let best=null;
+ for(const m of[1,.84,.7]){const vz=Math.sqrt(2*GRAV*top*m);let lo=150,hi=760,T=0,z=0;for(let i=0;i<10;i++){const v=(lo+hi)/2,s=dv_;s.x=s.y=s.vy=s.cu=0;s.z=.5;s.vx=v;s.vz=vz;T=0;while(s.x<d&&s.vx>va*.6&&T<3){fly(s,1/60);T+=1/60}z=s.z;if(s.x>=d&&s.vx>=va)hi=v;else lo=v}
+  const c=z+(1-m)*5;if(!best||c<best[3])best=[hi,T,vz,c]}return best}
 /* وين ومتى بيقدر اللاعب يوصل للكرة؟ */
 function meet(p,sp,reach=10){const s=copyB(),h=.04;for(let t=0;t<3.2;t+=h){if(s.z<30&&hyp(s.x-p.x,s.y-p.y)-reach<=sp*t)return[s.x,s.y,t,s.z];fly(s,h)}return[s.x,s.y,3.2,0]}
 /* ---------- التمرير ---------- */
 function laneBlock(p,q){let w=1e9;const dx=q.x-p.x,dy=q.y-p.y,L=dx*dx+dy*dy||1;for(const o of act(1-p.t)){const u=((o.x-p.x)*dx+(o.y-p.y)*dy)/L;if(u<.06||u>1.02)continue;w=Math.min(w,hyp(p.x+dx*u-o.x,p.y+dy*u-o.y))}return w}
 const openAt=(t,x,y)=>{let m=1e9;for(const o of act(1-t))m=Math.min(m,hyp(o.x-x,o.y-y));return m};
 const isOff=q=>fwd(q.t,q.x)>G.line[q.t]+5&&fwd(q.t,q.x)>HX;
-function passTarget(p,dx,dy,kind='ground',pw=.5){const n=hyp(dx,dy)||1;dx/=n;dy/=n;const want=kind==='lob'?300+pw*650:kind==='thru'?300:220;let best=null,bs=-1e9;
+function passTarget(p,dx,dy,kind='ground',pw=.5){const n=hyp(dx,dy)||1;dx/=n;dy/=n;const want=kind==='lob'?300+pw*650:kind==='thru'?300+(pw||0)*160:220+(pw||0)*330;let best=null,bs=-1e9;
  for(const q of act(p.t)){if(q===p||q.gk&&kind!=='ground')continue;const ex=q.x-p.x,ey=q.y-p.y,d=hyp(ex,ey);if(d<40)continue;const c=(ex*dx+ey*dy)/d;if(c<.35)continue;
   const s=c*520-Math.abs(d-want)*(kind==='lob'?.42:.26)+(kind==='lob'?0:Math.min(laneBlock(p,q),50)*1.4)-(isOff(q)?90:0)-(q.gk?120:0)+(kind==='thru'?(q.x-p.x)*sgn(p.t)*.12:0);if(s>bs){bs=s;best=q}}
  if(!best&&kind==='ground')for(const q of act(p.t)){if(q===p||q.gk)continue;const d=hyp(q.x-p.x,q.y-p.y),s=-d*.5+Math.min(laneBlock(p,q),50)*2;if(d>30&&s>bs){bs=s;best=q}}return best}
@@ -80,10 +95,12 @@ function passTarget(p,dx,dy,kind='ground',pw=.5){const n=hyp(dx,dy)||1;dx/=n;dy/
 function strike(p,w,tx,ty,fn){p.kw=p.ownT<.12?Math.min(w,.06):w;p.kf=fn;const n=hyp(tx,ty)||1;p.kx=tx/n;p.ky=ty/n;p.kickP=clamp(w*7,.7,1)}
 function pass(p,q,kind='ground',o={}){
  if(!o.now&&!p.gk&&G.ball.own===p){strike(p,kind==='lob'||kind==='cross'?.13:.09,q.x-p.x,q.y-p.y,()=>pass(p,q,kind,{...o,now:1}));if(p.t===G.ut)G.qP=G.qS=G.qT=G.qL=0;return}
- const b=G.ball,s=sgn(p.t),err=(o.err??6)*(p===G.leg?p.pa:1);let tx,ty,T,v,vz=0,cu=0;const d0=hyp(q.x-b.x,q.y-b.y);
+ const b=G.ball,s=sgn(p.t),err=(o.err??6)*(p===G.leg?p.pa:1);let tx,ty,T,v,vz=0,cu=0,L=0;const d0=hyp(q.x-b.x,q.y-b.y);
  if(kind==='ground'&&(d0>620||(o.auto&&laneBlock(p,q)<15&&d0>240)))kind='lob';
- if(kind==='ground'){tx=q.x;ty=q.y;for(let i=0;i<3;i++){[v,T]=rollV(hyp(tx-b.x,ty-b.y),d0<200?150:175);tx=q.x+q.vx*T*.8;ty=q.y+q.vy*T*.8}}
- else if(kind==='thru'){let ux=o.dx??s,uy=o.dy??0;ux=ux*.55+s*.75;uy*=.55;const n=hyp(ux,uy)||1;ux/=n;uy/=n;T=1;for(let i=0;i<4;i++){const rd=clamp(158*T,70,300);tx=q.x+ux*rd;ty=q.y+uy*rd;tx=clamp(tx,40,PW-40);ty=clamp(ty,30,PH-30);[v,T]=rollV(hyp(tx-b.x,ty-b.y),120);T=clamp(T,.5,1.9)}
+ if(kind==='ground'){tx=q.x;ty=q.y;for(let i=0;i<3;i++){[v,T]=rollV(hyp(tx-b.x,ty-b.y),d0<200?150:175);tx=q.x+q.vx*T*.8;ty=q.y+q.vy*T*.8}
+  L=Math.max(o.pw||0,.75*sstep(270,540,d0));if(L>.12&&d0>130){const dr=()=>driveV(hyp(tx-b.x,ty-b.y),170+80*(o.pw||0),L);[v,T,vz]=dr();tx=q.x+q.vx*T*.8;ty=q.y+q.vy*T*.8;[v,T,vz]=dr()}else L=0}
+ else if(kind==='thru'){let ux=o.dx??s,uy=o.dy??0;ux=ux*.55+s*.75;uy*=.55;const n=hyp(ux,uy)||1;ux/=n;uy/=n;T=1;for(let i=0;i<4;i++){const rd=clamp(158*T,70,300)*(1+.3*(o.pw||0));tx=q.x+ux*rd;ty=q.y+uy*rd;tx=clamp(tx,40,PW-40);ty=clamp(ty,30,PH-30);[v,T]=rollV(hyp(tx-b.x,ty-b.y),120);T=clamp(T,.5,1.9)}
+  {const d=hyp(tx-b.x,ty-b.y);L=Math.max(o.pw||0,.6*sstep(320,560,d));if(!o.air&&L>.12&&d>150)[v,T,vz]=driveV(d,120+45*(o.pw||0),L);else L=0}
   if(o.air){const d=hyp(tx-b.x,ty-b.y);T=Math.sqrt(2*d*.62/GRAV);v=d*KA/(1-Math.exp(-KA*T));vz=.5*GRAV*T}}
  else{const cr=kind==='cross',tan=cr?.5:.62;T=Math.sqrt(2*Math.max(d0,120)*tan/GRAV);const l=cr?.75:.85;tx=q.x+q.vx*T*l;ty=q.y+q.vy*T*l;if(cr){tx=o.tx??tx;ty=o.ty??ty}const d=hyp(tx-b.x,ty-b.y);T=Math.sqrt(2*Math.max(d,120)*tan/GRAV);v=d*KA/(1-Math.exp(-KA*T));vz=((cr?33:14)+.5*GRAV*T*T)/T;if(cr)cu=(b.y<CY?-1:1)*s*.22}
  tx=clamp(tx,16,PW-16)+(rnd()-.5)*err*(1+d0/500);ty=clamp(ty,16,PH-16)+(rnd()-.5)*err*(1+d0/500);
@@ -91,12 +108,12 @@ function pass(p,q,kind='ground',o={}){
  const off=!o.free&&isOff(q);if(o.thr){v=clamp(d*1.25,130,330);const t=d/v;b.z=37;vz=(12-37+.5*GRAV*t*t)/t;p.thr=.35}
  release(p,dx*v,dy*v,vz,cu);if(o.thr)p.kickT=0;if(off)G.offs=q;
  for(const e of act(1-p.t))if(!e.gk&&hyp(e.x-b.x,e.y-b.y)<24)e.cd=Math.max(e.cd,.18);
- b.to=q;b.kind=kind;G.stats.ps[p.t]++;G.qP=G.qS=G.qT=G.qL=0;S.kick(kind==='ground'||kind==='thru'?.25:.55);if(p.t===G.ut&&!G.leg){G.ctrl=q;G.swT=.9}}
+ b.to=q;b.kind=kind;G.stats.ps[p.t]++;G.qP=G.qS=G.qT=G.qL=0;S.kick(kind==='ground'||kind==='thru'?.25+.35*L:.55);if(p.t===G.ut&&!G.leg){G.ctrl=q;G.swT=.9}}
 function kickDir(p,dx,dy,pw,now){if(!now&&!p.gk&&G.ball.own===p){strike(p,.13,dx,dy,()=>kickDir(p,dx,dy,pw,1));return}const n=hyp(dx,dy)||1,v=250+pw*220;release(p,dx/n*v,dy/n*v,70+pw*70);S.kick(.6)}
 /* ---------- التسديد ---------- aim من -1 لـ1 على عرض المرمى. o.fin لف (R2)، o.chip فوق الحارس (L1) */
 function shoot(p,ch,aim,noise,o={}){
  if(!o.now&&!o.head&&G.ball.own===p){strike(p,.15,goalX(p.t)-p.x,CY+aim*GH-p.y,()=>shoot(p,ch,aim,noise,{...o,now:1}));return}
- const b=G.ball,gx=goalX(p.t),d=Math.abs(gx-b.x),s=sgn(p.t);let v=(o.fin?350:400)+ch*(o.fin?170:290),press=0;for(const e of act(1-p.t))if(hyp(e.x-p.x,e.y-p.y)<34)press=1;
+ const b=G.ball,gx=goalX(p.t),d=Math.abs(gx-b.x),s=sgn(p.t);let v=((o.fin?350:400)+ch*(o.fin?170:290))*(p.pwr||1),press=0;for(const e of act(1-p.t))if(hyp(e.x-p.x,e.y-p.y)<34)press=1;
  const turn=1-(p.fx*(gx-p.x)+p.fy*(CY-p.y))/(hyp(gx-p.x,CY-p.y)||1);noise*=(p===G.leg?p.sh:1)*(1+clamp(turn,0,1.2)*.7);
  const G2=()=>rnd()+rnd()-1,ty=CY+aim*(GH-8)+G2()*noise*(12+d*.13+press*16+Math.max(0,ch-.8)*70)*(o.fin?.72:1);let dx=gx-b.x,dy=ty-b.y;const D=hyp(dx,dy);
  let tz=ch<.8?3+ch*38*(.55+rnd()*.6):30+(ch-.8)*170*(.4+rnd());tz+=G2()*noise*d*.07;if(o.fin)tz=8+ch*30+G2()*noise*6;
@@ -191,7 +208,8 @@ function thruSpot(p,q){const s=sgn(p.t),x=q.x+s*170,y=q.y+(CY-q.y)*.12;if(fwd(p.
 function aiOwner(p,dt){
  const b=G.ball,s=sgn(p.t),gx=goalX(p.t),lv=lvOf(p),D=hyp(gx-p.x,CY-p.y),dx0=Math.abs(gx-p.x);p.think-=dt;
  let press=1e9;for(const o of act(1-p.t)){if(o.gk)continue;const d=hyp(o.x-p.x,o.y-p.y);if(d<press)press=d}
- if(G.leg&&p.t===0&&G.call>0&&p.ownT>.25){const q=G.leg,d=hyp(q.x-p.x,q.y-p.y);if(!q.off&&d>50&&!isOff(q)&&laneBlock(p,q)>10){G.call=0;pass(p,q,q.vx*s>110&&openAt(0,q.x+s*150,q.y)>90?'thru':d>520?'lob':'ground',{err:6});return}}
+ if(G.leg&&p.t===0&&G.call>0&&p.ownT>.25){const q=G.leg,d=hyp(q.x-p.x,q.y-p.y);if(G.ck==='shoot'){if(D<520){G.call=0;shoot(p,.45+rnd()*.35,(rnd()<.5?-1:1)*(.4+rnd()*.45),lv.noise);return}}
+  else if(!q.off&&d>45&&!isOff(q)&&(G.ck==='lob'||laneBlock(p,q)>10)){const box=Math.abs(gx-q.x)<320&&Math.abs(p.y-CY)>200,k=G.ck==='lob'?(box?'cross':'lob'):G.ck==='thru'?'thru':d>520?'lob':'ground';G.call=0;pass(p,q,k,{err:7,pw:k==='ground'&&d>240?.5:0});return}}
  if(p.think<=0){p.think=lv.think*(.7+rnd()*.6);
   const ang=Math.abs(p.y-CY)/(dx0+40);
   if(D<440&&ang<1.7&&rnd()<(D<200?.85:D<300?.42:.10)*(press<36?1.15:1)){const gk=G.pl[1-p.t][0],far=(gk.y>CY?-1:1);shoot(p,.3+rnd()*.45,far*(.45+rnd()*.5)*(rnd()<.8?1:-1),lv.noise,{fin:D<330&&rnd()<.35});return}
@@ -244,7 +262,7 @@ function step(dt){
  if(G.state==='dead'){G.st-=dt;fly(b,dt);b.vx*=.97;b.vy*=.97;b.x=clamp(b.x,-90,PW+90);b.y=clamp(b.y,-58,PH+58);for(const q of G.all){if(q.off)continue;timers(q,dt);if(q.fall>0||q.stun>0||q.dive>0){q.vx*=.9;q.vy*=.9}else if(G.rs.kind!=='pen'&&q.i>4&&!q.gk){const h=homeXY(q,G.rs);moveP(q,h[0],h[1],62,dt,30)}else steer(q,0,0,dt);q.x+=q.vx*dt;q.y+=q.vy*dt;anim(q,dt)}bodies(dt);if(G.st<=0&&!G.net)setup();return}
  if(G.state==='set'){stepSet(dt);if(G.state==='set')clearHits();if(G.state!=='play')return}
  /* ---- لعب ---- */
- G.t+=dt;G.stats.pos[G.poss]+=dt;offLine();
+ G.t+=dt;G.stats.pos[G.poss]+=dt;offLine();if(G.leg&&!G.auto)legCoach(dt);
  const user=!G.auto,cs=G.vs?(side(0),[G.ctrl,G.U[1].ctrl]):[G.ctrl,G.ctrl],ch=[0,1].map(t=>act(t).filter(p=>!p.gk&&p.stun<=0&&p.fall<=0).map(p=>[p,hyp(p.x-b.x,p.y-b.y)]).sort((m,n)=>m[1]-n[1]).map(z=>z[0]));
  for(const p of G.all){if(p.off)continue;side(p.t);const c=cs[p.t];timers(p,dt);if(b.own===p)p.ownT+=dt;
   if(p.fall>0){p.vx*=.9;p.vy*=.9;continue}
@@ -305,7 +323,7 @@ function userShoot(p,c,o={}){const s=sgn(p.t),m=hyp(inp.x,inp.y),D=PW-fwd(p.t,p.
  const gk=G.pl[1-p.t][0],aim=Math.abs(inp.y)>.25?clamp(inp.y*1.25,-1,1)*.88:(gk.y>CY?-.6:.6);shoot(p,c,aim,.8,{fin:inp.mod,chip:inp.swHeld,...o})}
 function userPass(p,kind,pw=.5,o={}){const m=hyp(inp.x,inp.y),dx=m>.2?inp.x:p.fx,dy=m>.2?inp.y:p.fy,s=sgn(p.t),gx=PW-fwd(p.t,p.x);
  if(kind==='lob'&&gx<470&&Math.abs(p.y-CY)>230&&(m<.25||dx*s>-.3)){const tx=goalX(p.t)-s*(70+rnd()*50),ty=p.y+(CY-p.y)*(.6+pw*.75);const q=near(p.t,tx,ty,p);if(q&&hyp(q.x-tx,q.y-ty)<300){pass(p,q,'cross',{err:16,tx:lerp(tx,q.x+s*18,.55),ty:lerp(ty,q.y,.6),...o});return}}
- const q=passTarget(p,dx,dy,kind,pw);if(q)pass(p,q,kind,{err:kind==='lob'?20:7,dx,dy,air:kind==='thru'&&inp.swHeld,...o});else kickDir(p,dx,dy,kind==='lob'?pw:.2)}
+ const q=passTarget(p,dx,dy,kind,pw);if(q)pass(p,q,kind,{pw:kind==='lob'?0:pw,err:kind==='lob'?20:7,dx,dy,air:kind==='thru'&&inp.swHeld,...o});else kickDir(p,dx,dy,kind==='lob'?pw:.2+pw*.5)}
 function userCtl(p,dt){
  const b=G.ball,m=hyp(inp.x,inp.y),mine=b.own===p,run=inp.run&&G.stam>.02&&m>.2,ix=m>.15?inp.x/Math.max(1,m):0,iy=m>.15?inp.y/Math.max(1,m):0;
  G.stam=clamp(G.stam+(run?-dt*.13/(p.en||1):dt*.11),0,1);if(G.stam<=.02)inp.tired=1.2;inp.tired=(inp.tired||0)-dt;
@@ -316,16 +334,16 @@ function userCtl(p,dt){
   const need=d<3?0:Math.min(1,d/9),iw=m>.15?1-w:0,vv=inc?Math.max(v,150):v;steer(p,(ux*need*w+ix*iw)*vv*1.05,(uy*need*w+iy*iw)*vv*1.05,dt)}
  else if(opp&&inp.passHeld&&!b.own.gk){/* ضغط: بيلاحق حامل الكرة وبيحاول يقطع */const o=b.own,l=clamp(bd/300,0,.45),dx=goalX(1-p.t)-o.x,dy=CY-o.y,d=hyp(dx,dy)||1,tx=b.x+o.vx*l+dx/d*7,ty=b.y+o.vy*l+dy/d*7;moveP(p,tx,ty,Math.max(v,150*G.k[p.t]),dt,5);}
  else steer(p,ix*v,iy*v,dt);
- if(mine){const pend=G.qP>0?'pass':G.qT>0?'thru':G.qL>0?'lob':G.qS>0?'shoot':'';if(pend){G.qP=G.qT=G.qL=G.qS=0;if(pend==='shoot')userShoot(p,.5);else userPass(p,pend==='pass'?'ground':pend,.5);G.charge=0;G.chK='';return}
-  if(inp.passHit){userPass(p,'ground');G.charge=0;G.chK='';return}if(inp.thruHit){userPass(p,'thru');G.charge=0;G.chK='';return}
-  if(inp.skillHit&&startMove(p))return;
-  if(inp.shootHit)G.chK='shoot';else if(inp.lobHit)G.chK='lob';
-  if(G.chK){const held=G.chK==='shoot'?inp.shootHeld:inp.lobHeld,rel=G.chK==='shoot'?inp.shootRel:inp.lobRel;if(held)G.charge=Math.min(1,G.charge+dt/.85);
-   if(rel||!held||G.charge>=1){const c=Math.max(.12,G.charge),k=G.chK;G.charge=0;G.chK='';k==='shoot'?userShoot(p,c):userPass(p,'lob',c)}}
+ if(mine){const pend=G.qP>0?'pass':G.qT>0?'thru':G.qL>0?'lob':G.qS>0?'shoot':'';if(pend){G.qP=G.qT=G.qL=G.qS=0;if(pend==='shoot')userShoot(p,.5);else userPass(p,pend==='pass'?'ground':pend,pend==='lob'?.5:inp[pend+'Held']?.7:0);G.charge=0;G.chK='';return}
+    if(inp.skillHit&&startMove(p))return;
+  /* كبسة سريعة = باص عادي. ضغطة مطوّلة = باص قوي بيرتفع وبينزل */
+  const k0=inp.shootHit?'shoot':inp.lobHit?'lob':inp.passHit?'pass':inp.thruHit?'thru':'';if(k0){G.chK=k0;G.charge=0}
+  if(G.chK){const held=inp[G.chK+'Held'],ps=G.chK==='pass'||G.chK==='thru',rel=!ps&&inp[G.chK+'Rel'];if(held)G.charge=Math.min(1,G.charge+dt/(ps?.6:.85));
+   if(rel||!held||G.charge>=1){const c=Math.max(.12,G.charge),k=G.chK;G.charge=0;G.chK='';k==='shoot'?userShoot(p,c):k==='lob'?userPass(p,'lob',c):userPass(p,k==='pass'?'ground':'thru',clamp((c-.24)/.7,0,1))}}
  }else{G.charge=0;G.chK='';
   /* ضغطة قبل ما توصل الكرة = لعبة من أول لمسة (وبالهوا = راسية) */
   if(inc||(!b.own&&bd<150)){if(inp.passHit)G.qP=.8;if(inp.thruHit)G.qT=.8;if(inp.lobRel)G.qL=.8;if(inp.shootRel)G.qS=.8;if(inc)return}
-  if(G.leg&&b.own&&b.own.t===0){if(inp.passHit||inp.thruHit)G.call=1.4;return}
+  if(G.leg&&b.own&&b.own.t===0){const k=inp.passHit?'pass':inp.thruHit?'thru':inp.lobHit?'lob':inp.shootHit?'shoot':'';if(k)legCall(k);return}
   if(inp.shootHit&&(opp||!b.own&&bd<60))tackle(p);if(inp.lobHit)startSlide(p);
   if((inp.swHit||(inp.thruHit&&opp))&&!G.leg){const n=near(p.t,b.x,b.y,p);if(n){G.ctrl=n;G.swT=1.2}}}}
 /* ---------- الكرة مع اللاعبين ---------- */
