@@ -38,10 +38,10 @@ function newMatch(o){
 const PERK={bolt:['انطلاقة البرق','أسرع بالسبرنت',p=>{p.sk+=.028}],cannon:['رجل مدفع','تسديدك أقوى وأدق',p=>{p.sh*=.88;p.pwr=1.09},'o'],vision:['عين الصقر','باصاتك أدق وبيجوك زملاءك أكثر',p=>{p.pa*=.7;p.vis=1},'o'],glue:['الكورة لازقة','أصعب يقطعوها منك',p=>{p.dr*=1.2},'o'],wall:['قاطع الطريق','بتقطع كرات أكثر',p=>{p.df*=1.25},'o'],tower:['ملك الهوا','بتوصل للكرات العالية قبلهم',p=>{p.hd=4},'o'],lungs:['رئة حديد','سبرنت أطول وتعب أقل',p=>{p.en*=1.35}],
  cat:['قفزة القط','ارتماءك أسرع وأبعد',p=>{p.dvs*=1.12;p.rc+=3},'g'],magnet:['إيدين مغناطيس','بتمسك الكورة بدل ما ترتد',p=>{p.hn+=.25},'g'],launch:['رمية بعيدة','توزيعك أدق وأبعد',p=>{p.pa*=.6},'g']};
 /* كن أسطورة: اللاعب بيلبس مكان لاعب من التشكيلة. لما يقعد عالدكة بيرجع الأصلي مكانه */
-const LFACE=['num','name','sn','tone','hs','hair','beard'],legFace=()=>{if(typeof kitUp==='function')kitUp()};
+const LLOOK=['hst','fa','size','wide','boot','ls','gl'],LFACE=['num','name','sn','tone','hs','hair','beard',...LLOOK],legFace=()=>{if(typeof kitUp==='function')kitUp()};
 function legInit(l){const p=G.leg=G.pl[0][l.pos];G.lo=l;G.fit=l.en??100;G.trd=0;G.hy=0;G.hyT=0;G.cm=l.mood??50;G.oop=0;G.hx=null;G.subW='';G.slo=1;G.tr=l.trust??50;G.creq=null;G.creqT=22;G.ck='';G.lpop=[];G.lr={r:6,g:0,a:0,ps:0,tk:0,sh:0,ls:0,cq:0,sv:0,cl:0,gc:0,min:0,on:0};
  if(l.start===false){G.bn={why:l.why||'trust',at:52+rnd()*20};G.auto=true;p.dr=p.df=1}else legWear(p)}
-function legWear(p){const l=G.lo,s=l.sk;p.o0=LFACE.map(k=>p[k]);Object.assign(p,{num:l.num,name:l.name,sn:shortN(l.name),tone:l.tone,hs:l.hs,hair:l.hair,beard:l.beard});p.sk=.93+s.spd*.0016;p.pa=1.5-s.pas*.011;p.en=s.sta/65;p.sh=p.gk?1:1.5-s.sho*.011;p.dr=p.gk?1:s.dri/70;p.df=p.gk?1:s.def/65;
+function legWear(p){const l=G.lo,s=l.sk;p.o0=LFACE.map(k=>p[k]);Object.assign(p,{num:l.num,name:l.name,sn:shortN(l.name),tone:l.tone,hs:l.hs??0,hair:l.hair,beard:l.beard});for(const k of LLOOK)if(l[k]!==undefined)p[k]=l[k];p.sk=.93+s.spd*.0016;p.pa=1.5-s.pas*.011;p.en=s.sta/65;p.sh=p.gk?1:1.5-s.sho*.011;p.dr=p.gk?1:s.dri/70;p.df=p.gk?1:s.def/65;
  if(p.gk){/* الحارس: التسديد = ردة الفعل، المراوغة = المسك، الدفاع = الارتماء */p.rc=(s.sho-50)*.13;p.hn=(s.dri-50)*.008;p.dvs=112+s.def*.95}
  for(const k of l.pk||[])if(PERK[k]&&PERK[k][3]!==(p.gk?'o':'g'))PERK[k][2](p);p.b0=[p.sk,p.pa,p.sh]}
 /* دخول بديل من الدكة */
@@ -413,7 +413,7 @@ function ballStep(dt){
  const b=G.ball;
  if(b.own){const p=b.own;b.last=p.t;b.lastP=p;p.touch=(p.touch||0)-dt;
   /* المراوغة: لمسة مع كل خطوة، وبالسبرنت الكرة بتبعد أكثر */
-  const f=clamp(p.spd/172,0,1);if(p.gk){const k=Math.min(1,dt*(p.touch>0?10:lerp(17,12,f)));b.x=lerp(b.x,p.x+p.fx*6,k);b.y=lerp(b.y,p.y+p.fy*6,k);b.z=lerp(b.z,p.dive>0||p.fallk>0?4:21,k)}
+  const f=clamp(p.spd/172,0,1);if(p.gk){const k=Math.min(1,dt*(p.touch>0?10:lerp(17,12,f)));const d=p.dive>0||p.fallk>.28;/* ماسكها وهو بالأرض: عند إيديه الممدودين */b.x=lerp(b.x,p.x+p.fx*(d?4:6.4),k);b.y=lerp(b.y,p.y+p.fy*6+(d?(p.dv||1)*17:0),k);b.z=lerp(b.z,d?4:20,k)}
   else dribble(b,p,f,dt);
   if(!p.gk&&p.ownT>.22){for(const o of act(1-p.t)){if(o.stun>0||o.cd>0||o.fall>0||o.jump>0)continue;const d=hyp(o.x-b.x,o.y-b.y),dp=hyp(o.x-p.x,o.y-p.y)||1;if(d>34)continue;
     side(o.t);const behind=((p.x-o.x)*p.fx+(p.y-o.y)*p.fy)/dp,hide=((b.x-p.x)*(o.x-p.x)+(b.y-p.y)*(o.y-p.y))/(dp*(hyp(b.x-p.x,b.y-p.y)||1));
