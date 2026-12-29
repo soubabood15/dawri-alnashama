@@ -1,0 +1,11 @@
+{
+  "name": "dawri-alnashama",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "لعبة كرة قدم 3D للدوري الأردني",
+  "scripts": {
+    "dev": "node tools/serve.mjs",
+    "build": "node tools/build.mjs"
+  }
+}

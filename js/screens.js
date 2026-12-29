@@ -1,0 +1,25 @@
+'use strict';
+/* ============ الواجهات ============ */
+const ui=$('#ui');let sel=Object.assign({me:'faisaly',opp:'wehdat',lv:0,len:3},store.get('sel',{})),LG=store.get('league',null);
+if(!T(sel.me))sel.me='faisaly';if(!T(sel.opp)||sel.opp===sel.me)sel.opp=TEAMS.find(t=>t.id!==sel.me).id;
+function show(h,over){ui.innerHTML=`<div class="screen ${over?'over':''}"><div class="wrap ${over?'center':''}">${h}</div></div>`;const f=ui.querySelector('.btn');f&&!TOUCH&&f.focus({preventScroll:true})}
+ui.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;S.init();ACT[b.dataset.a](b.dataset.v)});
+const btn=(a,t,alt,v='')=>`<button class="btn ${alt?'alt':''}" data-a="${a}" data-v="${v}">${t}</button>`;
+const scarfBg=t=>t.p==='solid'?`linear-gradient(90deg,${t.b} 0 7%,${t.a} 7% 93%,${t.b} 93%)`:`repeating-linear-gradient(90deg,${t.a} 0 16px,${t.b} 16px 32px)`;
+const scarves=(a,cur,off)=>`<div class="scarves">${TEAMS.map(t=>`<button class="scarf" style="--a:${t.a};--b:${t.b};--ink:${ink(t.a)};background:${scarfBg(t)}" aria-pressed="${t.id===cur}" ${t.id===off?'disabled':''} data-a="${a}" data-v="${t.id}"><span>${t.n}</span></button>`).join('')}</div>`;
+const seg=(a,arr,cur)=>`<div class="seg">${arr.map(([v,n])=>`<button data-a="${a}" data-v="${v}" aria-pressed="${v==cur}">${n}</button>`).join('')}</div>`;
+const opts=()=>`<div class="opt"><div>الصعوبة ${seg('lv',LEVELS.map((l,i)=>[i,l.n]),sel.lv)}</div><div>مدة المباراة ${seg('len',[[2,'2 د'],[3,'3 د'],[5,'5 د']],sel.len)}</div></div>`;
+let scr='menu';
+function menu(){scr='menu';$('#hud').classList.add('hide');demo();show(`<h1>دوري النشامى</h1><p class="lead">اختار ناديك من أندية الدوري الأردني للمحترفين والعب 11 ضد 11 بلاعبين الموسم الحالي. مباراة سريعة، أو موسم من 9 جولات بجدول ترتيب.</p><div class="row">${btn('quick','مباراة سريعة')}${LG&&LG.r<9?btn('lgGo','كمّل الدوري (الجولة '+(LG.r+1)+')',1):btn('lgNew','ابدأ الدوري',1)}${btn('help','طريقة اللعب',1)}</div>`);ui.firstChild.classList.add('live')}
+function demo(){const q=[...TEAMS].sort(()=>R()-.5);newMatch({me:q[0].id,opp:q[1].id,lv:1,len:3,auto:true});G.show=0;G.demo=true;mkCrowd();cut=true;$('#rep').classList.add('hide')}
+function pick(){show(scr==='quick'?`<h2>ناديك</h2>${scarves('me',sel.me)}<h2>الخصم</h2>${scarves('opp',sel.opp,sel.me)}${opts()}<div class="row">${btn('play','ابدأ المباراة')}${btn('menu','رجوع',1)}</div>`:`<h2>مين ناديك هالموسم؟</h2>${scarves('me',sel.me)}${opts()}<div class="row">${btn('lgStart','ابدأ الموسم')}${btn('menu','رجوع',1)}</div>`)}
+function repick(){const s=ui.querySelector('.screen').scrollTop;store.set('sel',sel);pick();ui.querySelector('.screen').scrollTop=s}
+const keysHtml=`<div class="keys"><b>الحركة</b><span>الأسهم أو WASD · على التلفون: عصا التحكم يسار الشاشة</span><b>تمرير / تبديل لاعب</b><span>Space أو J · زر «تمرير»</span><b>تسديد / قطع</b><span>K أو X · اضغط مطوّل لقوة أكبر. الأحمر بطلّعها فوق العارضة</span><b>سرعة</b><span>Shift أو L · زر «سرعة»، وإلها طاقة بتخلص</span><b>توجيه التسديدة</b><span>وجّه على زاوية المرمى وإنت بتسدد</span><b>إيقاف</b><span>Esc أو P</span></div>`;
+function start(o){ui.innerHTML='';newMatch(o);if(o.league)G.league=true;mkCrowd();REC.length=0;cut=true;cmode='';$('#rep').classList.add('hide');lastHud='';acc=0;for(const k in K)K[k]=0;Object.assign(inp,{passHit:false,shootHeld:false,shootRel:false,shootHit:false});tRun=false;
+ [0,1].forEach(i=>{$('#n'+i).textContent=G.teams[i].n;$('#b'+i).style.background=G.kits[i].a});$('#hud').classList.remove('hide');$('#touch').classList.toggle('hide',!TOUCH);hud();S.crowd(.16);
+ if(!store.get('seen',0)){G.hold=true;show(`<h2>قبل الصافرة</h2>${keysHtml}<p class="lead">إنت بتهاجم ${port?'لفوق':'لليمين'}. ما في تسلل ولا أخطاء.</p>${btn('ready','جاهز')}`,1)}else toast('إنت بتهاجم '+(port?'↑':'→'),1300)}
+function pause(){if(!G||G.paused||ui.innerHTML)return;G.paused=true;inp.shootHeld=false;S.crowd(.03);show(`<h2>إيقاف مؤقت</h2>${keysHtml}<div class="row">${btn('resume','كمّل')}${btn('quit','اطلع من المباراة',1)}</div>${G.league?'<p class="list">إذا طلعت هلأ، بتنعاد هالجولة من أولها.</p>':''}`,1)}
+function resume(){G.paused=false;ui.innerHTML='';S.crowd(.16)}
+const summary=()=>`<div class="vs"><span>${G.teams[0].n}</span><span>${G.teams[1].n}</span></div><div class="big"><span>${G.score[0]}</span><span>-</span><span>${G.score[1]}</span></div><p class="list">${G.goals.map(g=>`د${g.m} · ${g.nm} (${G.teams[g.t].n})${g.og?' (بالخطأ)':''}`).join('<br>')||'بدون أهداف'}</p><p class="list">تسديدات ${G.stats.sh[0]} مقابل ${G.stats.sh[1]} · استحواذك ${Math.round(100*G.stats.pos[0]/(G.stats.pos[0]+G.stats.pos[1]||1))}%</p>`;
+function showHalf(){setTimeout(()=>{if(G&&G.state==='half')show(`<h2>نهاية الشوط الأول</h2>${summary()}${btn('half2','الشوط الثاني')}`,1)},700)}
+function endMatch(){const[a,b]=G.score;if(G.league)leagueResult(a,b);setTimeout(()=>{if(!G||G.state!=='end')return;show(`<h2>${a>b?'مبروك الفوز!':a<b?'حظ أوفر، المرة الجاي':'تعادل'}</h2>${summary()}<div class="row">${G.league?btn('table','جدول الترتيب'):btn('play','إعادة المباراة')+btn('quick','غيّر الفرق',1)+btn('menu','القائمة',1)}</div>`,1)},900)}
