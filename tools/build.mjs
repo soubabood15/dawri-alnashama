@@ -1,5 +1,5 @@
 // بيجمع المشروع كله بملف HTML واحد: dist/dawri-alnashama-3d.html
-import {readFile, writeFile, mkdir} from 'node:fs/promises';
+import {readFile, writeFile, mkdir, readdir} from 'node:fs/promises';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 
@@ -14,6 +14,11 @@ for (const [ref, font] of [...css.matchAll(/url\(\.\.\/(fonts\/[^)]+)\)/g)]) {
 let html = await read('index.html');
 html = html.replace('<link rel="stylesheet" href="css/style.css">', () => `<style>\n${css}</style>`);
 html = html.replace(/<link rel="(manifest|apple-touch-icon)"[^>]*>\n/g, '');
+// أصوات الجمهور جوّا الملف، عشان تشتغل بدون سيرفر
+const snd = {};
+for (const f of await readdir(path.join(root, 'snd')))
+  if (f.endsWith('.m4a')) snd[f.slice(0, -4)] = 'data:audio/mp4;base64,' + (await readFile(path.join(root, 'snd', f))).toString('base64');
+html = html.replace('<script src="js/crowd.js">', m => `<script>const SNDD=${JSON.stringify(snd)}</script>\n${m}`);
 for (const [tag, src] of [...html.matchAll(/<script src="([^"]+)"><\/script>/g)]) {
   const js = (await read(src)).replaceAll('</script', '<\\/script');
   html = html.replace(tag, () => `<script>\n${js}</script>`);
