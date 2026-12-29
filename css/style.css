@@ -11,7 +11,7 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation}
 button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .hide{display:none!important}
-.screen{position:fixed;inset:0;overflow-y:auto;touch-action:pan-y;padding:max(18px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) max(22px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left));background:repeating-linear-gradient(90deg,var(--turf) 0 90px,var(--turf2) 90px 180px)}
+.screen{position:fixed;inset:0;overflow-y:auto;touch-action:pan-y;padding:max(18px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) max(22px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left));background:linear-gradient(rgba(5,14,12,.72),rgba(5,14,12,.9))}
 .screen.live{background:linear-gradient(270deg,rgba(5,20,14,.9),rgba(5,20,14,.72) 50%,rgba(5,20,14,.05) 85%)}
 @media (max-width:640px){.screen.live{background:linear-gradient(rgba(5,20,14,.05) 30%,rgba(5,20,14,.9) 68%)}.screen.live .wrap{justify-content:flex-end}}
 .live .lead{color:#e9efe4}
@@ -93,3 +93,23 @@ input.fld{font:700 20px/1 Tajawal,Tahoma;color:#1c1a05;background:var(--chalk);b
 .opt.wrapy .seg{flex-wrap:wrap}@media (max-width:560px){.lcard{grid-template-columns:1fr}.ctl td,.ctl th{padding:6px;font-size:14px}}
 /* جوال بالطول: الصوت تحت زر ملء الشاشة، عشان وقت المباراة ما يتغطّى */
 @media (max-width:640px) and (orientation:portrait){#bFull{left:max(8px,env(safe-area-inset-left))}#bSnd{top:calc(max(8px,env(safe-area-inset-top)) + 52px)}}
+/* سحبة ملء الشاشة على الآيفون */
+html.sw,html.sw body{height:auto;overflow:visible;touch-action:pan-y}html.sw body::after{content:'';display:block;height:calc(100lvh + 400px)}
+#sw{position:fixed;inset:0;height:100lvh;z-index:20;touch-action:pan-y;background:rgba(5,16,12,.94);display:grid;place-items:center;text-align:center;padding:24px}#sw>div{display:grid;gap:12px;justify-items:center;max-width:24em;line-height:1.6}#sw b{font-size:64px;line-height:1;color:var(--card);animation:swu 1.2s infinite}@keyframes swu{50%{transform:translateY(-16px)}}@media (prefers-reduced-motion:reduce){#sw b{animation:none}}
+html.sw canvas#c{touch-action:none}
+/* ---------- الجوال ---------- */
+.scarf{white-space:nowrap}
+.tkeys{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px 22px;text-align:right;width:min(640px,100%)}.tkeys>div{display:flex;align-items:center;gap:12px;font-size:16px;line-height:1.4}.tk{flex:none;width:54px;height:54px;border-radius:50%;display:grid;place-items:center;font:400 16px/1 Lalezar,Tahoma;background:rgba(255,255,255,.1);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.55)}
+#touch .tb{background:rgba(6,14,12,.38);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.6);text-shadow:0 1px 3px #000}#touch #tPass,#touch #tShoot{background:rgba(6,14,12,.5)}#touch .tb.dn{background:var(--card);text-shadow:none;transform:scale(.94)}
+#stick{background:rgba(6,14,12,.22);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.4)}#knob{background:rgba(255,255,255,.72)}
+@media (pointer:coarse),(max-width:640px){
+ .ic{background:rgba(6,14,12,.55)}.ic svg{width:19px;height:19px}
+ .scarves{display:flex;overflow-x:auto;gap:16px;padding:8px 8px;margin:0 -8px;touch-action:pan-x;scrollbar-width:none;-webkit-overflow-scrolling:touch}.scarves::-webkit-scrollbar{display:none}.scarf{flex:0 0 136px;touch-action:pan-x}
+ .mm{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:min(460px,100%)}.mm .btn{padding:16px 10px 12px}.mm .btn:first-child{grid-column:1/-1;font-size:28px;min-height:62px}.mm .btn.alt{background:rgba(6,14,12,.55);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.45)}
+ .opt{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:10px 26px}.opt>div{justify-content:space-between}.seg{box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.5)}.seg button{padding:10px 12px;min-height:44px}
+ .go{position:sticky;bottom:-4px;padding:10px 0 4px;z-index:2}.go .btn:first-child{flex:1}.go .btn.alt{background:rgba(6,14,12,.8)}
+}
+/* بالعرض: النتيجة صغيرة، واسم اللاعب تحت بالنص */
+@media (orientation:landscape) and (max-height:480px){#board{font-size:15px}#board>*{padding:7px 8px 4px}#score{font-size:18px}#clock{min-width:40px}#cn.t{left:50%;transform:translateX(-50%);top:auto;bottom:max(8px,env(safe-area-inset-bottom));font-size:13px;padding:6px 11px 4px;background:rgba(6,14,12,.6)}
+ h2{font-size:26px}.wrap{gap:8px}.lead{font-size:15px}.screen{padding-top:10px;padding-bottom:10px}.scarf{height:44px;font-size:20px}.btn{min-height:46px;padding:12px 20px 9px;font-size:20px}.go{position:static}.scarf{flex-basis:118px}h2{line-height:1}.mm{grid-template-columns:repeat(3,1fr);width:min(620px,100%)}.mm .btn:first-child{grid-column:auto;font-size:22px;min-height:46px}.screen.live h1{font-size:54px}.tk{width:44px;height:44px;font-size:13px}.tkeys{gap:6px 18px}.tkeys>div{font-size:14px}}
+@media (orientation:landscape) and (max-height:480px){.wrap{gap:4px}.scarf{height:38px}.scarves{padding:6px 8px}h2{font-size:22px}.seg button{min-height:38px;padding:7px 12px}.go{padding:4px 0 0}}

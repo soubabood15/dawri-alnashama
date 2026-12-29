@@ -5,6 +5,7 @@ const UNITS_PER_METER=18.9;
 const PW=Math.round(110*UNITS_PER_METER),PH=Math.round(68*UNITS_PER_METER),CY=PH/2,HX=PW/2,HY=PH/2,GH=69,BAR=46,DT=1/60;
 const BOXD=312,BOXW=381,SIXD=104,SIXW=173,SPOT=208,R915=173,BALLR=2.5;
 /* فيزيا الكرة: جاذبية، احتكاك العشب (نسبي + ثابت)، مقاومة الهوا */
+const sstep=(a,b,v)=>{v=clamp((v-a)/(b-a),0,1);return v*v*(3-2*v)};
 const GRAV=205,KG=.42,CG=24,KA=.13;
 const FORM=[[.035,.5],[.2,.86],[.16,.63],[.16,.37],[.2,.14],[.31,.5],[.41,.7],[.41,.3],[.56,.86],[.56,.14],[.6,.5]],NUM=[1,2,4,5,3,6,8,10,7,11,9],ST=10,MATE=7;
 let G=null;
@@ -98,7 +99,10 @@ function shoot(p,ch,aim,noise,o={}){
 function moveP(p,tx,ty,sp,dt,arrive=10){const dx=tx-p.x,dy=ty-p.y,d=hyp(dx,dy);let v=sp*Math.min(1,d/arrive);if(d<2.5)v=0;steer(p,d?dx/d*v:0,d?dy/d*v:0,dt)}
 function face(p,dx,dy,dt,rate_=9){const n=hyp(dx,dy);if(n<.01)return;const a=Math.atan2(p.fy,p.fx);let d=Math.atan2(dy,dx)-a;d=Math.atan2(Math.sin(d),Math.cos(d));const m=a+clamp(d*Math.min(1,dt*13),-rate_*dt,rate_*dt);p.fx=Math.cos(m);p.fy=Math.sin(m)}
 /* تسارع وفرملة حقيقيين: كل ما زادت السرعة صارت اللفة أوسع، وتغيير الاتجاه بياخد وقت */
-function steer(p,vx,vy,dt){const s0=hyp(p.vx,p.vy),u=p===G.ctrl&&!G.auto,a=dt*(u?lerp(9.5,5.6,clamp((s0-60)/115,0,1)):lerp(7.5,4.8,clamp((s0-60)/115,0,1)))*(p.bump>0?.55:1);p.vx+=(vx-p.vx)*Math.min(1,a);p.vy+=(vy-p.vy)*Math.min(1,a);const s=hyp(p.vx,p.vy),b=G.ball;
+function steer(p,vx,vy,dt){const s0=hyp(p.vx,p.vy),u=p===G.ctrl&&!G.auto,a=dt*(u?lerp(9.5,5.6,clamp((s0-60)/115,0,1)):lerp(7.5,4.8,clamp((s0-60)/115,0,1)))*(p.bump>0?.55:1);/* الجسم إله وزن: ما بيقلب اتجاهه فجأة. بيفرمل وهو بيلف جسمه، وبعدها بينطلق */
+ const w0=hyp(vx,vy),tr=s0>40&&w0>25?sstep(.15,-.75,(p.vx*vx+p.vy*vy)/(s0*w0)):0;p.trn=Math.max(tr,(p.trn||0)-dt*3.2);
+ let ax=(vx-p.vx)*Math.min(1,a),ay=(vy-p.vy)*Math.min(1,a);const am=hyp(ax,ay),lim=(u?700:600)*lerp(1,.78,p.trn)*dt;if(am>lim){ax*=lim/am;ay*=lim/am}p.vx+=ax;p.vy+=ay;const s=hyp(p.vx,p.vy),b=G.ball;
+ if(p.trn>.25&&w0>25&&(b.own===p||s>30)){face(p,vx,vy,dt,7.2);return}
  if(b.own!==p&&(p.gk?p.dive<=0:s<58))face(p,b.x-p.x,b.y-p.y,dt,6);else if(s>14)face(p,p.vx,p.vy,dt,lerp(12,6.5,clamp((s-60)/115,0,1)))}
 function startSlide(p){if(p.slide>0||p.stun>0||p.fall>0||p.jump>0)return;const b=G.ball,lx=b.own?b.own.vx*.16:b.vx*.12,ly=b.own?b.own.vy*.16:b.vy*.12,dx=b.x+lx-p.x,dy=b.y+ly-p.y,d=hyp(dx,dy)||1;p.sx=d<130?dx/d:p.fx;p.sy=d<130?dy/d:p.fy;p.fx=p.sx;p.fy=p.sy;p.slide=.55;p.sv=clamp(hyp(p.vx,p.vy)+70,170,250);p.hitF=0;S.tone(260,90,.2,.12,'sawtooth')}
 /* قطع بالرجل: خطوة وحدة سريعة ومدّة رجل على الكرة. إذا ما صابت، بتتأخر لحظة */
@@ -318,11 +322,20 @@ function headBall(p){const b=G.ball,s=sgn(p.t),gx=goalX(p.t),D=hyp(gx-p.x,CY-p.y
 function save(p,sp,l){const b=G.ball,s=sgn(p.t);if(b.shot&&b.shot-1!==p.t){G.stats.on[b.shot-1]++;G.stats.sv[p.t]++;G.excite=1;if(b.lastP)rate(b.lastP,.15)}const shot=b.shot;
  if(shot&&(R()<clamp((sp-250)/420,.05,.72)+(l>22?.35:0))){const w=p.dv||(b.y>p.y?1:-1);b.vx=l>17&&R()<.75?-s*(50+R()*70):s*(60+R()*110);b.vy=w*(110+R()*150);b.vz=(b.z>26?70:35)+R()*50;b.cu=0;p.cd=.5;b.last=p.t;b.lastP=p;b.shot=0;b.to=null;S.kick(.5);toast('تصدّي!',700);return}
  if(shot)toast('مسكها الحارس',700);own(p);S.kick(.2)}
+/* المراوغة: كل لمسة بتدفع الكرة لقدام، بتسبق اللاعب وبتبطّئ لحد ما يلحقها، وبعدها لمسة ثانية. L = كم الكرة قدامه، Lv = سرعتها بالنسبة إله */
+const FOOT=9.5;
+function dribble(b,p,f,dt){const pa=Math.atan2(p.fy,p.fx),wr=q=>Math.atan2(Math.sin(q),Math.cos(q));if(b.dp!==p||p.ownT<=dt*1.5){b.dp=p;b.L=clamp(hyp(b.x-p.x,b.y-p.y),4,30);b.Lv=0;b.da=Math.atan2(b.y-p.y,b.x-p.x)}
+ const dr=p===G.leg?clamp(1.25-.25*p.dr,.75,1.15):1,off=Math.abs(wr(pa-b.da)),str=1-sstep(.3,1.1,off),peak=FOOT+(3+15*sstep(.12,.75,f)+13*sstep(.75,1,f))*dr*str*(1-(p.trn||0)),T=lerp(.5,.66,f),A=8*(peak-FOOT)/(T*T);
+ if(p.kw>0||p.trn>.4){b.Lv=0;b.L=lerp(b.L,FOOT+1,Math.min(1,dt*9))}
+ else{b.Lv-=A*dt;b.L+=b.Lv*dt;if(b.L<=FOOT){b.L=lerp(b.L,FOOT,Math.min(1,dt*14));if(f>.1&&str>.3){b.Lv=Math.sqrt(2*A*(peak-FOOT));b.L=Math.max(b.L,FOOT-1);p.tap=.16}else b.Lv=0}else if(b.L>peak+2)b.L=lerp(b.L,peak,Math.min(1,dt*5))}
+ /* قريبة من الرجل بتلف معه بسرعة، وبعيدة بتضل ماشية بخطها */
+ b.da+=clamp(wr(pa-b.da)*Math.min(1,dt*lerp(15,5,clamp((b.L-FOOT)/16,0,1))),-11*dt,11*dt);b.x=p.x+Math.cos(b.da)*b.L;b.y=p.y+Math.sin(b.da)*b.L;b.z*=.8}
 function ballStep(dt){
  const b=G.ball;
  if(b.own){const p=b.own;b.last=p.t;b.lastP=p;p.touch=(p.touch||0)-dt;
   /* المراوغة: لمسة مع كل خطوة، وبالسبرنت الكرة بتبعد أكثر */
-  const f=clamp(p.spd/172,0,1),wave=Math.max(0,Math.sin(p.run*.5+.6)),tap=p.gk?6:10.5+f*3+wave*f*f*(p===G.leg?17-5*p.dr:14),k=Math.min(1,dt*(p.touch>0?10:lerp(17,12,f)));b.x=lerp(b.x,p.x+p.fx*tap,k);b.y=lerp(b.y,p.y+p.fy*tap,k);b.z=p.gk?lerp(b.z,p.dive>0||p.fallk>0?4:21,k):b.z*.8;
+  const f=clamp(p.spd/172,0,1);if(p.gk){const k=Math.min(1,dt*(p.touch>0?10:lerp(17,12,f)));b.x=lerp(b.x,p.x+p.fx*6,k);b.y=lerp(b.y,p.y+p.fy*6,k);b.z=lerp(b.z,p.dive>0||p.fallk>0?4:21,k)}
+  else dribble(b,p,f,dt);
   if(!p.gk&&p.ownT>.22){for(const o of act(1-p.t)){if(o.stun>0||o.cd>0||o.fall>0||o.jump>0)continue;const d=hyp(o.x-b.x,o.y-b.y),dp=hyp(o.x-p.x,o.y-p.y)||1;if(d>34)continue;
     const behind=((p.x-o.x)*p.fx+(p.y-o.y)*p.fy)/dp,hide=((b.x-p.x)*(o.x-p.x)+(b.y-p.y)*(o.y-p.y))/(dp*(hyp(b.x-p.x,b.y-p.y)||1));
     if(o.slide>0){const front=d<dp+2;if(d<19&&front){const dirty=behind>.55?.5:behind>.1?.14:.04;if(R()<dirty){foul(o,p,behind>.55?.45+R()*.55:R()*.75);return}

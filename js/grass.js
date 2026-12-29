@@ -37,7 +37,7 @@ const grassM=new THREE.MeshLambertMaterial();grassM.onBeforeCompile=s=>{s.unifor
   float st=(mod(floor(u),2.)*2.-1.)*ed;vec2 vd=normalize(cameraPosition.xz-p);
   float mow=st*(.055+.10*abs(vd.y));
   float w=(p.y+${HY.toFixed(1)})/${(PH/12).toFixed(2)};mow+=(mod(floor(w),2.)*2.-1.)*smoothstep(.5,.488,abs(fract(w)-.5))*.045*abs(vd.x);
-  vec3 c=mix(${glc('#476f33')},${glc('#64863f')},clamp(.5+mow*2.6,0.,1.));
+  vec3 c=mix(${glc('#476f33')},${glc('#64863f')},clamp(.5+mow*1.9,0.,1.));
   c*=.86+.28*big;c=mix(c,${glc('#8b9a45')},smoothstep(.52,.85,mid)*.08);
   float lit=mix(b.r,.52,far*.35);c*=.34+1.30*lit;c*=.80+.40*b2.r;
   c=mix(c,c*vec3(1.45,1.12,.75),smoothstep(.55,.95,b.g)*.55);
@@ -51,7 +51,7 @@ const grassM=new THREE.MeshLambertMaterial();grassM.onBeforeCompile=s=>{s.unifor
   c*=mix(.80,1.16,vLay);
   /* لمعة الشفرات باتجاه الشمس لما تطّلع من زاوية واطية */
   vec3 vv=normalize(cameraPosition-vW),hv=normalize(vv+vec3(-.483,.759,.44));float gz=pow(1.-max(vv.y,0.),3.);c+=vec3(.30,.33,.16)*(pow(max(hv.y,0.),24.)*.05+gz*.16)*lit*(.6+.8*b.g);
-  diffuseColor.rgb=c;}`)};
+  diffuseColor.rgb*=c;}`)};
 const pitch=add(grassGeo([0]),grassM);pitch.receiveShadow=true;
 /* الترتيب من فوق لتحت، عشان الطبقة المخفية ما تنحسب.
    طبقات رقيقة فوق الأرض بتعطي العشب سماكة وعمق. بتنطفي لحالها على الأجهزة البطيئة */

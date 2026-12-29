@@ -10,6 +10,8 @@
 - `G.leg` = the single controlled player in legend mode (`legend.js`). It reuses the league code through `LGM`/`saveLG()`; saves are separate.
 - Input: `inp.<action>Hit/Held/Rel` for pass, thru, lob, shoot, sw. Keyboard, touch and gamepad all go through `act_()`. Stick direction is relative to the camera (`CF`).
 - Stadium (`amman.js`) is built at 12.4 units/m, then everything it adds to the scene is moved into `world`, scaled by `WS`. Grass and lines (`grass.js`) are computed in the shader at real scale. `sectors()` splits crowds/seats/buildings so off-screen parts are culled; `rigView()` culls players and picks their LOD.
+- `look.js`: HDR target + bloom + colour grade (`draw()` replaces `gl.render`), `daylight(night)` sets all lights/fog, `crowdShots()` renders the crowd and staff sprites from the player mesh. At night the shadow map is off; each player has 4 flattened copies (`r.sh`, stencil) as floodlight shadows. By day it is one shadow map.
+- `dribble()` moves an owned ball (`b.L` lead, `b.da` angle); `steer()` limits acceleration and sets `p.trn` while turning back.
 - Player mesh is `body-data.js` (MakeHuman, CC0). Motion is `moves-data.js` (CMU mocap): upper body plays the clip, legs follow the recorded foot path through IK stretched to the real speed, so feet don't slide. `strideL(v)` must match the clips' stride.
 - `?q=high` locks graphics quality; otherwise `quality()` steps it down on slow devices and back up when they recover (`KQ`, `setQ_`). A steady 30 fps cap is detected and keeps full quality. `size()` supersamples on 1x screens.
 - UI text is Jordanian Arabic, RTL. No club crests and no real player likenesses.
