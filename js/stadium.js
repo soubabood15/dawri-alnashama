@@ -2,11 +2,11 @@
 /* ============ الرسم ثلاثي الأبعاد ============ */
 const cv=$('#c');let W=0,H=0,port=false,TOUCH=matchMedia('(pointer:coarse)').matches;
 /* الدقة: الشاشات العادية بنرسم إلها أكبر من حجمها وبنصغّر، فالحواف والعشب بيطلعوا حادّين. KQ = نسبة كل درجة جودة */
-const KQ=[1,.78,.6,.46],Q={lvl:0,n:0,sum:0,t0:0,bad:0,from:0,ref:0,cap:0,good:0,wait:12,lock:/[?&]q=high/.test(location.search)};
+const KQ=[1,.78,.6,.46],PRE={auto:{n:'تلقائي',r:1,sh:4,bloom:1,crowd:1,turf:1,rain:1},low:{n:'منخفضة',r:.5,sh:1,bloom:0,crowd:.45,turf:0,rain:.35,ms:0},med:{n:'متوسطة',r:.8,sh:2,bloom:1,crowd:.75,turf:0,rain:.6,ms:2},high:{n:'عالية',r:1,sh:4,bloom:1,crowd:1,turf:1,rain:1},ultra:{n:'فائقة',r:1.3,sh:4,bloom:1,crowd:1,turf:1,rain:1,ms:4}},Q={pre:PRE[store.get('gfx','auto')]?store.get('gfx','auto'):'auto',lvl:0,n:0,sum:0,t0:0,bad:0,from:0,ref:0,cap:0,good:0,wait:12,hard:/[?&]q=high/.test(location.search),get lock(){return this.hard||this.pre!=='auto'}};
 let gl;try{gl=new THREE.WebGLRenderer({canvas:cv,antialias:false,powerPreference:'high-performance'})}catch(e){document.body.innerHTML='<div class="screen"><div class="wrap"><h2>المتصفح ما بيدعم الرسم ثلاثي الأبعاد</h2><p class="lead">فعّل WebGL أو تسريع الرسوميات من إعدادات المتصفح، أو جرّب Chrome أو Safari محدّث.</p></div></div>';throw e}
 gl.toneMapping=THREE.ACESFilmicToneMapping;gl.toneMappingExposure=1.12;gl.shadowMap.enabled=true;gl.shadowMap.type=THREE.PCFShadowMap;
 const scene=new THREE.Scene(),camr=new THREE.PerspectiveCamera(32,1,10,14500),V=THREE.Vector3;scene.fog=new THREE.Fog('#c3d0da',2400,9600);
-function size(){W=innerWidth;H=innerHeight;port=H>W*1.05;const d=devicePixelRatio||1,top=Math.max(Math.min(d,Q.lock?2:1.25),Math.min(d<1.9?d*1.5:d,2.5,Math.sqrt((TOUCH?1.7e6:3.1e6)/(W*H))));gl.setPixelRatio(Math.max(Math.min(d,.9),top*KQ[Q.lvl]));gl.setSize(W,H,false);camr.aspect=W/H;camr.updateProjectionMatrix();if(typeof postSize==='function')postSize()}
+function size(){W=innerWidth;H=innerHeight;port=H>W*1.05;const d=devicePixelRatio||1,top=Math.max(Math.min(d,Q.lock?2:1.25),Math.min(d<1.9?d*1.5:d,2.5,Math.sqrt((TOUCH?1.7e6:3.1e6)/(W*H))));const pq=PRE[Q.pre].r;gl.setPixelRatio(Math.max(Math.min(d,.9)*Math.min(1,pq),Math.min(top*KQ[Q.lvl]*pq,3)));gl.setSize(W,H,false);camr.aspect=W/H;camr.updateProjectionMatrix();if(typeof postSize==='function')postSize()}
 addEventListener('resize',size);
 const tex=(w,h,f,srgb=true)=>{const c=document.createElement('canvas');c.width=w;c.height=h;f(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);if(srgb)t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=Math.min(16,gl.capabilities.getMaxAnisotropy());return t};
 const lam=(c,o={})=>new THREE.MeshLambertMaterial({color:c,...o});

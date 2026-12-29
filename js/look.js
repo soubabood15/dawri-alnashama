@@ -8,23 +8,24 @@ const pCam=new THREE.OrthographicCamera(-1,1,1,-1,0,1),pScene=new THREE.Scene(),
 const fsPass=(u,f)=>new THREE.ShaderMaterial({uniforms:u,depthTest:false,depthWrite:false,toneMapped:false,vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:'varying vec2 v;\n'+f});
 const brightM=fsPass({t:{value:null},px:{value:new THREE.Vector2()}},`uniform sampler2D t;uniform vec2 px;void main(){vec3 c=vec3(0.);for(int i=0;i<4;i++){vec2 o=vec2(float(i%2)*2.-1.,float(i/2)*2.-1.)*px;c+=min(texture2D(t,v+o).rgb,vec3(9.));}c*=.25;float l=max(c.r,max(c.g,c.b));gl_FragColor=vec4(c*smoothstep(.95,2.2,l),1.);}`);
 const blurM=fsPass({t:{value:null},d:{value:new THREE.Vector2()}},`uniform sampler2D t;uniform vec2 d;void main(){vec3 c=texture2D(t,v).rgb*.196;c+=(texture2D(t,v+d*1.41).rgb+texture2D(t,v-d*1.41).rgb)*.297;c+=(texture2D(t,v+d*3.29).rgb+texture2D(t,v-d*3.29).rgb)*.094;c+=(texture2D(t,v+d*5.2).rgb+texture2D(t,v-d*5.2).rgb)*.011;gl_FragColor=vec4(c,1.);}`);
-const gradeM=fsPass({t:{value:null},b1:{value:null},b2:{value:null},px:{value:new THREE.Vector2()},ex:{value:1},bl:{value:1},sat:{value:1},con:{value:1},lo:{value:new THREE.Vector3()},hi:{value:new THREE.Vector3(1,1,1)},vg:{value:.2},sh:{value:.3}},`uniform sampler2D t,b1,b2;uniform vec2 px;uniform float ex,bl,sat,con,vg,sh;uniform vec3 lo,hi;
+const gradeM=fsPass({t:{value:null},b1:{value:null},b2:{value:null},px:{value:new THREE.Vector2()},ex:{value:1},bl:{value:1},bk:{value:1},sat:{value:1},con:{value:1},lo:{value:new THREE.Vector3()},hi:{value:new THREE.Vector3(1,1,1)},vg:{value:.2},sh:{value:.3}},`uniform sampler2D t,b1,b2;uniform vec2 px;uniform float ex,bl,bk,sat,con,vg,sh;uniform vec3 lo,hi;
  vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
  vec3 T(vec2 p){return aces(min(texture2D(t,p).rgb,vec3(40.))*ex);}
  void main(){vec3 raw=min(texture2D(t,v).rgb,vec3(40.)),c=aces(raw*ex);
   /* حدّة خفيفة بدون هالات */
   vec3 n=T(v+vec2(px.x,0.)),s=T(v-vec2(px.x,0.)),e=T(v+vec2(0.,px.y)),w=T(v-vec2(0.,px.y)),mn=min(c,min(min(n,s),min(e,w))),mx=max(c,max(max(n,s),max(e,w)));c=clamp(c+(c-(n+s+e+w)*.25)*sh,mn,mx);
-  vec3 g=aces((texture2D(b1,v).rgb*.6+texture2D(b2,v).rgb*.8)*bl);c=1.-(1.-c)*(1.-g);
+  vec3 g=aces((texture2D(b1,v).rgb*.6+texture2D(b2,v).rgb*.8)*bl*bk);c=1.-(1.-c)*(1.-g);
   c=pow(c,vec3(1./2.2));float l=dot(c,vec3(.299,.587,.114));c=mix(vec3(l),c,sat);c=mix(vec3(.42),c,con);c=clamp(c*hi+lo*(1.-l)*(1.-l),0.,1.);
   vec2 q=v-.5;c*=1.-vg*smoothstep(.12,.62,dot(q,q)*1.5);
   c+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5)/200.;gl_FragColor=vec4(c,1.);}`);
-function postSize(){if(!POST)return;const r=gl.getPixelRatio(),w=Math.max(8,Math.floor(W*r)),h=Math.max(8,Math.floor(H*r));const ms=(devicePixelRatio||1)>=1.9?2:4;if(rtM.samples!==ms){rtM.samples=ms;rtM.dispose()}rtM.setSize(w,h);const a=Math.max(4,w>>2),b=Math.max(4,h>>2);rtB[0].setSize(a,b);rtB[1].setSize(a,b);rtB[2].setSize(a>>2||1,b>>2||1);rtB[3].setSize(a>>2||1,b>>2||1)}
+function postSize(){if(!POST)return;const r=gl.getPixelRatio(),w=Math.max(8,Math.floor(W*r)),h=Math.max(8,Math.floor(H*r));const ms=PRE[Q.pre].ms??((devicePixelRatio||1)>=1.9?2:4);if(rtM.samples!==ms){rtM.samples=ms;rtM.dispose()}rtM.setSize(w,h);const a=Math.max(4,w>>2),b=Math.max(4,h>>2);rtB[0].setSize(a,b);rtB[1].setSize(a,b);rtB[2].setSize(a>>2||1,b>>2||1);rtB[3].setSize(a>>2||1,b>>2||1)}
 const runPass=(m,to)=>{pQuad.material=m;gl.setRenderTarget(to);gl.render(pScene,pCam)};
 function draw(){if(!POST){gl.render(scene,camr);return}
  gl.setRenderTarget(rtM);gl.render(scene,camr);const au=gl.shadowMap.autoUpdate;gl.shadowMap.autoUpdate=false;
  const[a,b,c,d]=rtB;brightM.uniforms.t.value=rtM.texture;brightM.uniforms.px.value.set(1/rtM.width,1/rtM.height);runPass(brightM,a);
- const bl=(s,o,x,y)=>{blurM.uniforms.t.value=s.texture;blurM.uniforms.d.value.set(x/s.width,y/s.height);runPass(blurM,o)};bl(a,b,1,0);bl(b,a,0,1);bl(a,c,2,0);bl(c,d,1,0);bl(d,c,0,1);
- const u=gradeM.uniforms;u.t.value=rtM.texture;u.b1.value=a.texture;u.b2.value=c.texture;u.px.value.set(1/rtM.width,1/rtM.height);runPass(gradeM,null);gl.shadowMap.autoUpdate=au}
+ const bl=!PRE[Q.pre].bloom?()=>{}:(s,o,x,y)=>{blurM.uniforms.t.value=s.texture;blurM.uniforms.d.value.set(x/s.width,y/s.height);runPass(blurM,o)};bl(a,b,1,0);bl(b,a,0,1);bl(a,c,2,0);bl(c,d,1,0);bl(d,c,0,1);
+ const u=gradeM.uniforms;u.t.value=rtM.texture;u.bk.value=PRE[Q.pre].bloom?1:0;u.b1.value=a.texture;u.b2.value=c.texture;u.px.value.set(1/rtM.width,1/rtM.height);runPass(gradeM,null);gl.shadowMap.autoUpdate=au}
+let staffMesh;
 /* ---------- ناس حوالين الملعب: منظّمين بسترات فاقعة، ومصورين قاعدين ورا لوحات المرمى ---------- */
 const staffU={value:null},staffM=new THREE.MeshBasicMaterial({alphaToCoverage:true});staffM.onBeforeCompile=s=>{s.uniforms.uM=staffU;
  s.vertexShader='varying vec3 vA;\n'+s.vertexShader.replace('#include <project_vertex>','vec4 mvPosition=viewMatrix*modelMatrix*instanceMatrix*vec4(0.,position.y,0.,1.);mvPosition.x+=position.x;gl_Position=projectionMatrix*mvPosition;vA=vec3((floor(fract(instanceMatrix[3][0]*.137+instanceMatrix[3][2]*.071)*4.)+uv.x)/4.,uv.y,uv.y*36.);');
@@ -34,7 +35,7 @@ const staffU={value:null},staffM=new THREE.MeshBasicMaterial({alphaToCoverage:tr
  for(let x=-HX-40;x<HX+40;x+=230)if(Math.abs(x)>60)L.push([x+(R()-.5)*90,0,-HY-96-R()*14,hv[R()*3|0]]);
  for(const s of[-1,1]){for(let z=-HY;z<=HY;z+=185)L.push([s*(HX+150+R()*20),0,z+(R()-.5)*70,hv[R()*3|0]]);
   for(const k of[-1,1])for(let i=0;i<(TOUCH?7:12);i++)L.push([s*(HX+82+R()*7),-9-R()*5,k*(175+i*26+R()*12),dk[R()*5|0]])}
- const o=new THREE.Object3D(),c=new THREE.Color(),q=new THREE.InstancedMesh(new THREE.PlaneGeometry(24,36).translate(0,17.4,0),staffM,L.length);L.forEach(([x,y,z,h],i)=>{o.position.set(x,y,z);o.updateMatrix();q.setMatrixAt(i,o.matrix);q.setColorAt(i,c.set(h))});q.frustumCulled=false;scene.add(q)}
+ const o=new THREE.Object3D(),c=new THREE.Color(),q=staffMesh=new THREE.InstancedMesh(new THREE.PlaneGeometry(24,36).translate(0,17.4,0),staffM,L.length);L.forEach(([x,y,z,h],i)=>{o.position.set(x,y,z);o.updateMatrix();q.setMatrixAt(i,o.matrix);q.setColorAt(i,c.set(h))});q.frustumCulled=false;scene.add(q)}
 /* ---------- وقت المباراة ---------- */
 const wMats=[];world.traverse(o=>{for(const m of[].concat(o.material||[]))if(m.color&&!wMats.some(q=>q.m===m)&&m!==crM)wMats.push({m,c:m.color.clone(),lamp:m.userData.lamp,dark:m.userData.dark||1,op:m.opacity})});
 let NIGHT=true;

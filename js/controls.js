@@ -1,14 +1,14 @@
 'use strict';
 /* ============ التحكم: كيبورد، لمس، ويد بلايستيشن ============ */
 const K={},key=e=>e.code;let joy={x:0,y:0,id:null},tRun=false,PAD={on:false,x:0,y:0,run:false,mod:false,b:[]};
-const KEYS={pass:['Space','KeyJ','KeyZ'],thru:['KeyI','KeyV'],lob:['KeyL','KeyC'],shoot:['KeyK','KeyX','Enter'],sw:['KeyQ','Tab']},RUN=['ShiftLeft','ShiftRight'],MOD=['KeyE','AltLeft'];
-const act_=(n,on)=>{if(on){inp[n+'Hit']=true;inp[n+'Held']=true}else if(inp[n+'Held']){inp[n+'Held']=false;inp[n+'Rel']=true}};
+const KEYS={pass:['Space','KeyJ','KeyZ'],thru:['KeyI','KeyV'],lob:['KeyL','KeyC'],shoot:['KeyK','KeyX','Enter'],sw:['KeyQ','Tab'],skill:['KeyF']},RUN=['ShiftLeft','ShiftRight'],MOD=['KeyE','AltLeft'];
+const act_=(n,on)=>{if(on){dev[n+'Hit']=true;dev[n+'Held']=true}else if(dev[n+'Held']){dev[n+'Held']=false;dev[n+'Rel']=true}};
 const LIVE=['play','dead','set','kickoff','goal','replay'],playing=()=>G&&!G.auto&&!G.paused&&!$('#hud').classList.contains('hide')&&!$('#ui').innerHTML;
 addEventListener('keydown',e=>{const c=key(e);if(c==='Escape'||c==='KeyP'&&!/INPUT/.test(e.target.tagName)){if(G&&!G.auto&&LIVE.includes(G.state)){G.paused?resume():pause()}return}
- if(!playing())return;if(/^(Arrow|Space|Enter|Tab|Alt)/.test(c))e.preventDefault();if(e.repeat)return;K[c]=1;for(const n in KEYS)if(KEYS[n].includes(c))act_(n,true)});
+ if(!playing())return;if(G.vs&&!G.net&&/^(Shift|Alt)/.test(c))e.preventDefault();if(/^(Arrow|Space|Enter|Tab|Alt)/.test(c))e.preventDefault();if(e.repeat)return;K[c]=1;for(const n in KEYS)if(KEYS[n].includes(c))act_(n,true)});
 addEventListener('keyup',e=>{const c=key(e);K[c]=0;for(const n in KEYS)if(KEYS[n].includes(c))act_(n,false)});
-const dropAll=()=>{for(const k in K)K[k]=0;for(const n in KEYS)inp[n+'Held']=false;clearHits()};addEventListener('blur',dropAll);
-function readKeys(){let a=(K.ArrowRight||K.KeyD?1:0)-(K.ArrowLeft||K.KeyA?1:0),b=(K.ArrowDown||K.KeyS?1:0)-(K.ArrowUp||K.KeyW?1:0);if(a&&b){a*=.707;b*=.707}if(!a&&!b){a=joy.x;b=joy.y}if(!a&&!b){a=PAD.x;b=PAD.y}inp.sx=a;inp.sy=b;inp.x=-a*CF.z-b*CF.x;inp.y=a*CF.x-b*CF.z;inp.run=tRun||PAD.run||RUN.some(k=>K[k]);inp.mod=PAD.mod||MOD.some(k=>K[k])}
+const dropAll=()=>{for(const k in K)K[k]=0;for(const n in KEYS)dev[n+'Held']=false;clearHits()};addEventListener('blur',dropAll);
+function readKeys(){let a=(K.ArrowRight||K.KeyD?1:0)-(K.ArrowLeft||K.KeyA?1:0),b=(K.ArrowDown||K.KeyS?1:0)-(K.ArrowUp||K.KeyW?1:0);if(a&&b){a*=.707;b*=.707}if(!a&&!b){a=joy.x;b=joy.y}if(!a&&!b){a=PAD.x;b=PAD.y}dev.sx=a;dev.sy=b;dev.x=-a*CF.z-b*CF.x;dev.y=a*CF.x-b*CF.z;dev.run=tRun||PAD.run||RUN.some(k=>K[k]);dev.mod=PAD.mod||MOD.some(k=>K[k])}
 /* يد البلايستيشن (وأي يد ثانية بترتيب standard): ✕0 ○1 □2 △3 L1=4 R1=5 L2=6 R2=7 Options=9 */
 const PB={0:'pass',1:'lob',2:'shoot',3:'thru',4:'sw'};
 function buzz(p,ms=120){const g=PAD.on&&navigator.getGamepads&&navigator.getGamepads()[PAD.i];try{g&&g.vibrationActuator&&g.vibrationActuator.playEffect('dual-rumble',{duration:ms,strongMagnitude:clamp(p,0,1),weakMagnitude:clamp(p*.7,0,1)}).catch(()=>{})}catch(e){}}
@@ -16,6 +16,7 @@ function pollPad(){if(!navigator.getGamepads)return;let g=null;for(const q of na
  if(!g){if(PAD.on){PAD={on:false,x:0,y:0,run:false,mod:false,b:[]};if(playing()&&G.state!=='replay')pause()}return}
  if(!PAD.on){PAD.on=true;PAD.i=g.index;PAD.b=g.buttons.map(b=>b.pressed);const n=$('#pad');n.textContent='يد التحكم جاهزة 🎮';n.className='on';setTimeout(()=>n.className='',2600)}
  let x=g.axes[0]||0,y=g.axes[1]||0;const m=hyp(x,y),dz=.18;if(m<dz)x=y=0;else{const k=Math.min(1,(m-dz)/(.95-dz))/m;x*=k;y*=k}const B=i=>!!(g.buttons[i]&&(g.buttons[i].pressed||g.buttons[i].value>.4));if(!x&&!y){x=(B(15)?1:0)-(B(14)?1:0);y=(B(13)?1:0)-(B(12)?1:0);if(x&&y){x*=.707;y*=.707}}
+ if(playing()){const r=hyp(g.axes[2]||0,g.axes[3]||0)>.6;if(r!==PAD.rs){PAD.rs=r;act_('skill',r)}}
  const live=playing(),was=PAD.b,now=g.buttons.map((_,i)=>B(i)),dn=i=>now[i]&&!was[i];
  if(live){PAD.x=x;PAD.y=y;PAD.run=B(5);PAD.mod=B(7);for(const i in PB)if(now[i]!==!!was[i])act_(PB[i],now[i]);if(dn(9))pause()}
  else{PAD.x=PAD.y=0;PAD.run=PAD.mod=false;padMenu(x,y,dn)}PAD.b=now}
@@ -30,8 +31,8 @@ const jm=e=>{if(e.pointerId!==joy.id)return;let a=e.clientX-jc[0],b=e.clientY-jc
 const ju=e=>{if(e.pointerId!==joy.id)return;joy={x:0,y:0,id:null};knob.style.transform='';stick.style.cssText=''};
 zone.addEventListener('pointermove',jm);zone.addEventListener('pointerup',ju);zone.addEventListener('pointercancel',ju);
 const tb=(id,dn,up)=>{const e=$(id);e.addEventListener('pointerdown',v=>{v.preventDefault();try{e.setPointerCapture(v.pointerId)}catch(_){}e.classList.add('dn');dn()});const u=()=>{if(e.classList.contains('dn')){e.classList.remove('dn');up&&up()}};e.addEventListener('pointerup',u);e.addEventListener('pointercancel',u)};
-for(const[id,n]of[['#tPass','pass'],['#tShoot','shoot'],['#tThru','thru'],['#tLob','lob']])tb(id,()=>act_(n,true),()=>act_(n,false));tb('#tRun',()=>tRun=true,()=>tRun=false);$('#rep').onclick=endReplay;
-setInterval(()=>{if(!G||G.auto||!TOUCH)return;const o=G.ball.own,m=G.state==='set'||o&&(G.leg?o===G.leg:o.t===0)||G.ball.to&&G.ball.last===0,ask=G.leg&&o&&o.t===0,L=m?['تمرير','تسديد','بينية','رفعة']:ask?['اطلبها','','','']:['ضغط','قطع',G.leg?'':'تبديل','زحلقة'];['#tPass','#tShoot','#tThru','#tLob'].forEach((q,i)=>{const e=$(q);if(e.textContent!==L[i]){e.textContent=L[i];e.style.opacity=L[i]?'':.25}})},120);
+for(const[id,n]of[['#tPass','pass'],['#tShoot','shoot'],['#tThru','thru'],['#tLob','lob'],['#tSkill','skill']])tb(id,()=>act_(n,true),()=>act_(n,false));tb('#tRun',()=>tRun=true,()=>tRun=false);$('#rep').onclick=endReplay;
+setInterval(()=>{if(!G||G.auto||!TOUCH)return;const o=G.ball.own,Z=G.me,m=G.state==='set'||o&&(G.leg?o===G.leg:o.t===Z)||G.ball.to&&G.ball.last===Z,ask=G.leg&&o&&o.t===0,L_=m?['تمرير','تسديد','بينية','رفعة']:ask?['اطلبها','','','']:['ضغط','قطع',G.leg?'':'تبديل','زحلقة'];['#tPass','#tShoot','#tThru','#tLob'].forEach((q,i)=>{const e=$(q);const t=tr(L_[i]);if(e.textContent!==t){e.textContent=t;e.style.opacity=t?'':.25}})},120);
 addEventListener('touchstart',()=>{if(!TOUCH){TOUCH=true;$('#touch').classList.remove('hide')}},{passive:true});
 document.addEventListener('contextmenu',e=>e.preventDefault());document.addEventListener('gesturestart',e=>e.preventDefault());
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(G&&!G.auto&&!G.paused&&LIVE.includes(G.state))pause();if(S.ac)S.ac.suspend()}else if(S.ac)S.ac.resume()});

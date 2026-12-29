@@ -8,7 +8,7 @@
 - `pass`/`shoot`/`kickDir` first call `strike()` (short backswing, `p.kw`), then rerun with `now` to release the ball. A pass sets `ball.to`; that receiver goes to the ball by itself.
 - Formation indices: 0 GK, 1 RB, 2-3 CB, 4 LB, 5 DM, 6-7 CM, 8 RW, 9 LW, 10 ST.
 - `G.leg` = the single controlled player in legend mode (`legend.js`). It reuses the league code through `LGM`/`saveLG()`; saves are separate.
-- Input: `inp.<action>Hit/Held/Rel` for pass, thru, lob, shoot, sw. Keyboard, touch and gamepad all go through `act_()`. Stick direction is relative to the camera (`CF`).
+- Input: `<action>Hit/Held/Rel` for pass, thru, lob, shoot, sw, skill. Keyboard, touch and gamepad write to `dev` through `act_()`; the simulation reads `inp` (the same object in a normal match). Stick direction is relative to the camera (`CF`).
 - Stadium (`amman.js`) is built at 12.4 units/m, then everything it adds to the scene is moved into `world`, scaled by `WS`. Grass and lines (`grass.js`) are computed in the shader at real scale. `sectors()` splits crowds/seats/buildings so off-screen parts are culled; `rigView()` culls players and picks their LOD.
 - `look.js`: HDR target + bloom + colour grade (`draw()` replaces `gl.render`), `daylight(night)` sets all lights/fog, `crowdShots()` renders the crowd and staff sprites from the player mesh. At night the shadow map is off; each player has 4 flattened copies (`r.sh`, stencil) as floodlight shadows. By day it is one shadow map.
 - `dribble()` moves an owned ball (`b.L` lead, `b.da` angle); `steer()` limits acceleration and sets `p.trn` while turning back.
@@ -16,3 +16,8 @@
 - `?q=high` locks graphics quality; otherwise `quality()` steps it down on slow devices and back up when they recover (`KQ`, `setQ_`). A steady 30 fps cap is detected and keeps full quality. `size()` supersamples on 1x screens.
 - UI text is Jordanian Arabic, RTL. No club crests and no real player likenesses.
 - `vendor/three.bundle.js` is built from `vendor/three-entry.js`: `npx esbuild vendor/three-entry.js --bundle --minify --format=iife --outfile=vendor/three.bundle.js` (needs `three` installed).
+- Two humans (`G.vs`): each team has its own control state in `G.U[t]`; `side(t)` swaps it into `G.ctrl/charge/stam/...` and `inp`. Use `G.ut`/`p.t` instead of a literal 0 in user code, `isCtrl(p)` for "is a human controlling p", and call `side(p.t)` before reading control state. Without `vs` these are no-ops. `G.me` = the side this screen plays.
+- Randomness in `match.js` is `rnd()` (seed in `G.seed`), never `Math.random`, so server and client stay close.
+- Online (`npm run online`, `server/`): no dependencies. The server runs `utils, teams, match, versus` in a `vm` context at 60 Hz and sends state diffs at 20 Hz; clients send only stick + button bits. `net.js` predicts locally (`G.net`), reloads each snapshot and replays unacknowledged input. Goals, fouls, restarts and the clock's end return early when `G.net`; toasts and whistles arrive as server events. Accounts are in `server/data/` (git-ignored).
+- `versus.js`: skill moves (`MOVES1`), input bits, snapshot packing. New per-tick counters that go negative belong in `TIMK`, or every snapshot grows.
+- `home.js` main menu, record, settings; `weather.js` rain; `en.js` English dictionary applied by `tr()` in `show()`/`toast()` (write UI text in Arabic, add the pair there). Graphics presets are `PRE` in `stadium.js`.

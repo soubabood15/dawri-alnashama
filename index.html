@@ -19,18 +19,20 @@
   <button class="ic" id="bPause" aria-label="إيقاف مؤقت"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
   <button class="ic" id="bSnd" aria-label="الصوت"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path id="sndW" d="M17 9q3 3 0 6"/></svg></button>
   <button class="ic" id="bFull" aria-label="ملء الشاشة"><svg viewBox="0 0 24 24"><path id="fsP" d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
-  <div id="toast" role="status"></div><div id="pw" style="display:none"><i id="pwi"></i></div><div id="cn"></div><button id="rep" class="hide">إعادة <small>اضغط للتخطي</small></button>
+  <div id="toast" role="status"></div><div id="flash"></div><div id="vs"></div><div id="net"></div><div id="pw" style="display:none"><i id="pwi"></i></div><div id="cn"></div><button id="rep" class="hide">إعادة <small>اضغط للتخطي</small></button>
   <canvas id="map" width="150" height="96"></canvas>
   <div id="touch" class="hide"><div id="zone"><div id="stick"><div id="knob"></div></div></div>
-    <button class="tb" id="tRun">سرعة</button><button class="tb" id="tThru">بينية</button><button class="tb" id="tLob">رفعة</button><button class="tb" id="tPass">تمرير</button><button class="tb" id="tShoot">تسديد</button></div>
+    <button class="tb" id="tRun">سرعة</button><button class="tb" id="tThru">بينية</button><button class="tb" id="tLob">رفعة</button><button class="tb" id="tSkill">مهارة</button><button class="tb" id="tPass">تمرير</button><button class="tb" id="tShoot">تسديد</button></div>
 </div>
 <div id="pad" role="status"></div>
 <div id="ui"><div class="screen"><div class="wrap"><h1>دوري النشامى</h1><p class="lead" role="status">عم نجهّز الملعب…</p></div></div></div>
 <script src="vendor/three.bundle.js"></script>
 <script src="js/utils.js"></script>
+<script src="js/en.js"></script>
 <script src="js/teams.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/match.js"></script>
+<script src="js/versus.js"></script>
 <script src="js/stadium.js"></script>
 <script src="js/grass.js"></script>
 <script src="js/amman.js"></script>
@@ -39,10 +41,13 @@
 <script src="js/players.js"></script>
 <script src="js/look.js"></script>
 <script src="js/camera.js"></script>
+<script src="js/weather.js"></script>
 <script src="js/loop.js"></script>
 <script src="js/controls.js"></script>
 <script src="js/screens.js"></script>
 <script src="js/legend.js"></script>
+<script src="js/home.js"></script>
+<script src="js/net.js"></script>
 <script src="js/league.js"></script>
 </body>
 </html>

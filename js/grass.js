@@ -16,9 +16,9 @@ blades.wrapS=blades.wrapT=THREE.RepeatWrapping;blades.anisotropy=Math.min(TOUCH?
 const GW=PW+128,GD=PH+128,SHELLS=TOUCH?0:4;
 function grassGeo(layers,from){const p=[],n=[],l=[],ix=[];layers.forEach((k,i)=>{const y=k*1.8;for(const[a,b]of[[-1,-1],[1,-1],[1,1],[-1,1]]){p.push(a*GW/2,y,b*GD/2);n.push(0,1,0);l.push(k)}const o=i*4;ix.push(o,o+2,o+1,o,o+3,o+2)});
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(n,3));g.setAttribute('lay',new THREE.Float32BufferAttribute(l,1));g.setIndex(ix);return g}
-const grassM=new THREE.MeshLambertMaterial();grassM.onBeforeCompile=s=>{s.uniforms.uB={value:blades};s.uniforms.uC={value:cloud};
+const grassU={uWet:{value:0}},grassM=new THREE.MeshLambertMaterial();grassM.onBeforeCompile=s=>{Object.assign(s.uniforms,grassU);s.uniforms.uB={value:blades};s.uniforms.uC={value:cloud};
  s.vertexShader='attribute float lay;varying float vLay;varying vec3 vW;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvLay=lay;vW=(modelMatrix*vec4(position,1.)).xyz;');
- s.fragmentShader='uniform sampler2D uB,uC;varying float vLay;varying vec3 vW;\n'+NOISE+`
+ s.fragmentShader='uniform float uWet;uniform sampler2D uB,uC;varying float vLay;varying vec3 vW;\n'+NOISE+`
  float bx(vec2 p,vec2 b){vec2 d=abs(p)-b;return abs(length(max(d,0.))+min(max(d.x,d.y),0.));}
  float lines(vec2 p){vec2 q=abs(p),F=vec2(${HX.toFixed(1)},${HY.toFixed(1)});float d=bx(p,F);
   if(q.y<F.y)d=min(d,q.x);
@@ -51,6 +51,8 @@ const grassM=new THREE.MeshLambertMaterial();grassM.onBeforeCompile=s=>{s.unifor
   c*=mix(.80,1.16,vLay);
   /* لمعة الشفرات باتجاه الشمس لما تطّلع من زاوية واطية */
   vec3 vv=normalize(cameraPosition-vW),hv=normalize(vv+vec3(-.483,.759,.44));float gz=pow(1.-max(vv.y,0.),3.);c+=vec3(.30,.33,.16)*(pow(max(hv.y,0.),24.)*.05+gz*.16)*lit*(.6+.8*b.g);
+  /* المطر بيغمّق العشب وبيلمّعه */
+  if(uWet>0.){float pd=smoothstep(.50,.78,big*.6+mid*.4);c*=mix(1.,.74,uWet);c+=uWet*vec3(.62,.70,.78)*(gz*.55+pow(max(hv.y,0.),60.)*.35)*(.25+pd)*(.5+.5*b.r);}
   diffuseColor.rgb*=c;}`)};
 const pitch=add(grassGeo([0]),grassM);pitch.receiveShadow=true;
 /* الترتيب من فوق لتحت، عشان الطبقة المخفية ما تنحسب.
