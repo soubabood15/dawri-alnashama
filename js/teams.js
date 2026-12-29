@@ -29,6 +29,7 @@ const shortN=n=>{const w=n.split(' '),k=w.length;return k>2&&/^(أبو|بني|خ
 const squad=id=>{const q=SQ[id],used=new Set(q.map(e=>e[0]));return q.map((e,i)=>{let n=e[0];if(!n){n=NUM[i];while(used.has(n))n++;used.add(n)}return{num:n,name:e[1],sn:shortN(e[1])}})};
 const T=id=>TEAMS.find(t=>t.id===id);
 const LEVELS=[
- {n:'سهل',  spd:.85,think:.45,steal:.65, react:.36,noise:1.5,dive:165},
- {n:'متوسط',spd:.96,think:.28,steal:1.5,react:.29,noise:1.0,dive:190},
- {n:'صعب',  spd:1.03,think:.18,steal:2.2,react:.23,noise:.7,dive:212}];
+ {n:'سهل',  spd:.85,think:.45,steal:.65, react:.36,noise:1.45,dive:120,kerr:30},
+ {n:'متوسط',spd:.96,think:.28,steal:1.5,react:.28,noise:1.0,dive:150,kerr:22},
+ {n:'صعب',  spd:1.03,think:.18,steal:2.2,react:.21,noise:.72,dive:180,kerr:14},
+ {n:'نجم',  spd:1.06,think:.13,steal:2.8,react:.18,noise:.55,dive:196,kerr:10}];

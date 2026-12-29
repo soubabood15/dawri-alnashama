@@ -1,0 +1,5 @@
+js/moves-data.js is derived from the CMU Graphics Lab Motion Capture Database.
+Clips: 35_01 (walk), 16_35 (jog), 09_01 (run), 16_46 (fast run), 10_03 (soccer kick).
+"This data is free for use in research and commercial projects worldwide."
+The data used in this project was obtained from mocap.cs.cmu.edu.
+The database was created with funding from NSF EIA-0196217.

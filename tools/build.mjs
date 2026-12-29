@@ -13,6 +13,7 @@ for (const [ref, font] of [...css.matchAll(/url\(\.\.\/(fonts\/[^)]+)\)/g)]) {
 }
 let html = await read('index.html');
 html = html.replace('<link rel="stylesheet" href="css/style.css">', () => `<style>\n${css}</style>`);
+html = html.replace(/<link rel="(manifest|apple-touch-icon)"[^>]*>\n/g, '');
 for (const [tag, src] of [...html.matchAll(/<script src="([^"]+)"><\/script>/g)]) {
   const js = (await read(src)).replaceAll('</script', '<\\/script');
   html = html.replace(tag, () => `<script>\n${js}</script>`);

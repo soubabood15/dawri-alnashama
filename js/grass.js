@@ -20,35 +20,37 @@ const grassM=new THREE.MeshLambertMaterial();grassM.onBeforeCompile=s=>{s.unifor
  s.vertexShader='attribute float lay;varying float vLay;varying vec3 vW;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvLay=lay;vW=(modelMatrix*vec4(position,1.)).xyz;');
  s.fragmentShader='uniform sampler2D uB,uC;varying float vLay;varying vec3 vW;\n'+NOISE+`
  float bx(vec2 p,vec2 b){vec2 d=abs(p)-b;return abs(length(max(d,0.))+min(max(d.x,d.y),0.));}
- float lines(vec2 p){vec2 q=abs(p),F=vec2(${HX}.,${HY}.);float d=bx(p,F);
+ float lines(vec2 p){vec2 q=abs(p),F=vec2(${HX.toFixed(1)},${HY.toFixed(1)});float d=bx(p,F);
   if(q.y<F.y)d=min(d,q.x);
-  float r=length(p);d=min(d,min(abs(r-102.),max(r-2.4,0.)));
-  d=min(d,bx(q-vec2(F.x-94.,0.),vec2(94.,222.)));d=min(d,bx(q-vec2(F.x-33.,0.),vec2(33.,118.)));
-  float a=length(q-vec2(F.x-126.,0.));d=min(d,max(a-2.4,0.));if(q.x<F.x-188.)d=min(d,abs(a-102.));
-  if(q.x<F.x&&q.y<F.y)d=min(d,abs(length(q-F)-13.));return d;}
+  float r=length(p);d=min(d,min(abs(r-173.),max(r-1.2,0.)));
+  d=min(d,bx(q-vec2(F.x-156.,0.),vec2(156.,381.)));d=min(d,bx(q-vec2(F.x-52.,0.),vec2(52.,173.)));
+  float a=length(q-vec2(F.x-208.,0.));d=min(d,max(a-.9,0.));if(q.x<F.x-312.)d=min(d,abs(a-173.));
+  if(q.x<F.x&&q.y<F.y)d=min(d,abs(length(q-F)-19.));return d;}
  `+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
- {vec2 p=vW.xz;vec3 b=texture2D(uB,p/92.).rgb;
+ {vec2 p=vW.xz;vec3 b=texture2D(uB,p/60.).rgb;
   if(vLay>0.&&b.b<vLay*.94)discard;
-  vec3 b2=texture2D(uB,mat2(.8,.6,-.6,.8)*p/331.).rgb;
-  float dist=length(cameraPosition-vW),far=smoothstep(500.,1500.,dist);
+  vec3 b2=texture2D(uB,mat2(.8,.6,-.6,.8)*p/223.).rgb;
+  float dist=length(cameraPosition-vW),far=smoothstep(700.,2300.,dist);
   float big=texture2D(uC,p/1680.).r,mid=texture2D(uC,p/304.).g;
   /* قصّة العشب: اللون بيتغير حسب زاوية النظر مثل الحقيقي */
-  float u=(p.x+${HX}.)/${(PW/14).toFixed(3)},fu=abs(fract(u)-.5),ed=smoothstep(.5,.47,fu);
+  float u=(p.x+${HX.toFixed(1)})/${(PW/20).toFixed(3)},fu=abs(fract(u)-.5),ed=smoothstep(.5,.47,fu);
   float st=(mod(floor(u),2.)*2.-1.)*ed;vec2 vd=normalize(cameraPosition.xz-p);
   float mow=st*(.055+.10*abs(vd.y));
-  float w=(p.y+${HY}.)/105.;mow+=(mod(floor(w),2.)*2.-1.)*smoothstep(.5,.47,abs(fract(w)-.5))*.045*abs(vd.x);
-  vec3 c=mix(${glc('#4a7630')},${glc('#698f3e')},clamp(.5+mow*2.6,0.,1.));
+  float w=(p.y+${HY.toFixed(1)})/${(PH/12).toFixed(2)};mow+=(mod(floor(w),2.)*2.-1.)*smoothstep(.5,.47,abs(fract(w)-.5))*.045*abs(vd.x);
+  vec3 c=mix(${glc('#476f33')},${glc('#64863f')},clamp(.5+mow*2.6,0.,1.));
   c*=.86+.28*big;c=mix(c,${glc('#8b9a45')},smoothstep(.52,.85,mid)*.22);
   float lit=mix(b.r,.52,far*.55);c*=.34+1.30*lit;c*=.80+.40*b2.r;
   c=mix(c,c*vec3(1.45,1.12,.75),smoothstep(.55,.95,b.g)*.55);
   /* اهتراء خفيف قدام المرمى وبنص الملعب */
-  vec2 q=abs(p);float wear=max(smoothstep(75.,8.,length((q-vec2(${HX-16}.,0.))*vec2(1.2,.62))),smoothstep(34.,4.,length(p))*.55);
+  vec2 q=abs(p);float wear=max(smoothstep(110.,10.,length((q-vec2(${Math.floor(HX-20)}.,0.))*vec2(1.2,.62))),smoothstep(44.,4.,length(p))*.55);
   c=mix(c,${glc('#8a7a4c')}*(.6+.7*b.r),wear*smoothstep(.36,.66,mid)*.55);
   /* الدهان على رؤوس الشفرات */
   float d=lines(p)+(b.r-.5)*.34*(1.-far),aa=max(fwidth(p.x)+fwidth(p.y),.18)*.6;
-  float ln=1.-smoothstep(1.45-aa,1.45+aa,d);
+  float ln=1.-smoothstep(1.3-aa,1.3+aa,d);
   c=mix(c,vec3(.80,.83,.78)*(.70+.42*lit),ln*(.90+.08*b.b));
   c*=mix(.80,1.16,vLay);
+  /* لمعة الشفرات باتجاه الشمس لما تطّلع من زاوية واطية */
+  vec3 vv=normalize(cameraPosition-vW),hv=normalize(vv+vec3(-.483,.759,.44));float gz=pow(1.-max(vv.y,0.),3.);c+=vec3(.30,.33,.16)*(pow(max(hv.y,0.),24.)*.05+gz*.16)*lit*(.6+.8*b.g);
   diffuseColor.rgb=c;}`)};
 const pitch=add(grassGeo([0]),grassM);pitch.receiveShadow=true;
 /* الترتيب من فوق لتحت، عشان الطبقة المخفية ما تنحسب.
@@ -58,7 +60,7 @@ const turf=SHELLS?add(grassGeo([...Array(SHELLS)].map((_,i)=>1-i/SHELLS)),grassM
 const TS=521,TR=452,TL=15.1,floorM=new THREE.MeshLambertMaterial();floorM.onBeforeCompile=s=>{
  s.vertexShader='varying vec3 vW;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvW=(modelMatrix*vec4(position,1.)).xyz;');
  s.fragmentShader='varying vec3 vW;\n'+NOISE+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
- {vec2 p=vW.xz,q=abs(p);float aa=max(fwidth(p.x)+fwidth(p.y),.2)*.6,far=smoothstep(.6,3.,aa);
+ {vec2 p=vW.xz/1.525,q=abs(p);float aa=max(fwidth(p.x)+fwidth(p.y),.2)*.6,far=smoothstep(.6,3.,aa);
   float d=length(vec2(max(q.x-${TS}.,0.),p.y))-${TR}.,W=${(TL*8).toFixed(1)};
   float n=fbm(p/60.),g=mix(h21(floor(p*1.7)),.5,far);
   /* بلاط */
@@ -74,4 +76,4 @@ const TS=521,TR=452,TL=15.1,floorM=new THREE.MeshLambertMaterial();floorM.onBefo
   float pit=max(abs(q.x-330.)-75.,abs(p.y-598.)-13.);if(p.y>0.){c=mix(c,vec3(.62),1.-smoothstep(2.,2.+aa,abs(pit)));c=mix(c,${glc('#cdb98c')}*(.8+.3*g),1.-smoothstep(-aa,aa,pit));}
   float sd=length((q-vec2(850.,150.))*vec2(1.,.8))-62.+n*16.;c=mix(c,${glc('#c4b189')}*(.75+.35*n)*(.9+.2*g),(1.-smoothstep(-6.,6.,sd))*.9);
   diffuseColor.rgb=c;}`)};
-const floor=add(new THREE.PlaneGeometry(2420,1420),floorM,0,-.7,0);floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;
+const floor=add(new THREE.PlaneGeometry(3700,2170),floorM,0,-.7,0);floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;

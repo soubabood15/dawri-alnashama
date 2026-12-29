@@ -1,0 +1,23 @@
+{
+ "name": "دوري النشامى 3D",
+ "short_name": "النشامى",
+ "lang": "ar",
+ "dir": "rtl",
+ "start_url": "./index.html",
+ "display": "fullscreen",
+ "display_override": [
+  "fullscreen",
+  "standalone"
+ ],
+ "orientation": "landscape",
+ "background_color": "#092617",
+ "theme_color": "#0d3b24",
+ "icons": [
+  {
+   "src": "icon.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  }
+ ]
+}
