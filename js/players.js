@@ -158,13 +158,29 @@ function pose(r,p,dt,ball){
  r.k=act?k:lerp(r.k??k,k,Math.min(1,dt*7));const z=1-Math.exp(-dt*r.k),P=r.p;for(let i=0;i<22;i++)P[i]+=(q[i]-P[i])*(i===21?1-Math.exp(-dt*9):z);const B=r.B,lie=P[0]<-.4;
  r.root.position.set(p.x-HX,0,p.y-HY);r.root.rotation.y=r.ry+(p.spin||0);const up=act?0:1;B.root.rotation.set(clamp((r.ac||0)*.19,-.21,.17)*up,0,(r.bk||0)*up);r.kit.userData.v.value=Math.min(1,v/170);
  B.body.position.y=P[2]+(Math.abs(P[1])>.2?Math.abs(P[1])*2.4:0);const pr=lie?P[0]:P[0]*.4;B.pel.rotation.set(pr,P[19]-(act?P[14]*.6:0),P[1]+P[20]);B.sp.rotation.set(lie?.25:P[0]*.35,P[14]*.6-P[19]*.5,-P[20]*.8);B.ch.rotation.set(lie?.25:P[0]*.25,P[14]*.7-P[19]*.5,-P[20]*.4);B.head.rotation.set(P[13]-P[0]*.5,P[21]-P[14]*1.1,-(r.bk||0)*.6*up);
- const u=lie?0:pr;B.hL.rotation.set(P[3]-u,-P[19]*.8,P[15]-P[20]);B.kL.rotation.x=P[4];B.fL.rotation.x=clamp(P[17],-.6,1.1);B.hR.rotation.set(P[5]-u,-P[19]*.8,-P[16]-P[20]);B.kR.rotation.x=P[6];B.fR.rotation.x=clamp(P[18],-.6,1.1);
+ const u=lie?0:pr;B.hL.rotation.set(P[3]-u,-P[19]*.8,P[15]-P[20]);B.kL.rotation.set(P[4],0,0);B.fL.rotation.set(clamp(P[17],-.6,1.1),0,0);B.hR.rotation.set(P[5]-u,-P[19]*.8,-P[16]-P[20]);B.kR.rotation.set(P[6],0,0);B.fR.rotation.set(clamp(P[18],-.6,1.1),0,0);
  B.aL.rotation.set(P[7],-.28*a*up,P[9]);B.eL.rotation.set(P[8],0,0);B.aR.rotation.set(P[10],.28*a*up,-P[12]);B.eR.rotation.set(P[11],0,0);B.wL.quaternion.identity();B.wR.quaternion.identity();
  const busy=act||ca===1||p.hold||p.thr>0||p.jump>0||p.chest>0||p.gk&&a<.75||p.ref&&p.sig>0,fwd_=Math.max(0,fw),wT=busy?0:on*fwd_,wA=busy||ca===2||p.tak>0?0:on*fwd_*(1-.55*smooth(0,.16,p.bump||0));r.wu=lerp(r.wu??wT,wT,live?Math.min(1,dt*12):1);r.wa=lerp(r.wa??wA,wA,live?Math.min(1,dt*12):1);r.wr=lerp(r.wr??0,ca===3?1:0,Math.min(1,dt*10));
  if(r.wu>.01){mocapUpper(r,uu,r.wu,r.wa,(P[21])*r.wu);qA.set(0,0,0,1);/* الفخذ باتجاه الأرض مهما لف الحوض */for(const h of['hL','hR']){const f=h==='hL'?3:5;qB.set(Math.sin(P[f]/2),0,0,Math.cos(P[f]/2));qC.setFromAxisAngle(ZX,h==='hL'?P[15]-.05:-P[16]+.05);qC.multiply(qB);qB.copy(B.pel.quaternion).invert().multiply(qC);B[h].quaternion.slerp(qB,r.wu)}}
  /* الركلة المسجّلة فوق الركض */
  const kt=p.kw>0?-p.kw:p.kickT>0?.45-p.kickT:9,kw_=kt<1&&!act&&!p.gk?smooth(-.17,-.09,kt)*(1-smooth(.17,.42,kt))*lerp(.72,1,p.kickP??.7):0;r.kw=live?lerp(r.kw||0,kw_,Math.min(1,dt*30)):kw_;if(r.kw>.01&&kt<1){const h=mocapKick(r,kt,r.kw);B.body.position.y=lerp(B.body.position.y,h,r.kw)}
  if(p.ce&&!act||r.cb<1||r.ex&&Math.abs(r.ex[0])>.01)celFinish(r,act?{...p,ce:''}:p,dt);else{if(r.last){r.last=null;r.ckey='';r.cb=1}handAim(r,p,dt)}
+ feet(r,p,uu,v,on,!act&&!p.ce&&r.kw<.05&&!(p.tak>0)&&!(p.jump>0)&&!(p.mk),dt,ball);
  if(G.state==='goal'&&!r.last&&!p.ce)celKeep(r)}
 /* آخر وضعية قبل ما يبدأ الاحتفال */const celKeep=r=>{r.keep=r.keep||CBN.map(()=>new THREE.Quaternion());CBN.forEach((n,i)=>r.keep[i].copy(r.B[n].quaternion));r.keepy=r.B.body.position.y;r.kt=G.time};
 const ZX=new THREE.Vector3(0,0,1);
+/* تثبيت القدم: من لحظة ما تدعس لحد ما ترتفع، بتضل بنفس النقطة على العشب والرجل بتنحسب عليها. ورجل اللمسة بتطلع لعند الكرة نفسها */
+const fH=new THREE.Vector3(),fK=new THREE.Vector3(),fA=new THREE.Vector3(),fT=new THREE.Vector3(),fX=new THREE.Vector3(),fu=new THREE.Vector3(),fw_=new THREE.Vector3(),LEGN=[['hL','kL','fL'],['hR','kR','fR']],FMAX=6.5;
+function legTo(r,n){/* عظمتين بالعالم: الركبة أول، وبعدها الفخذ، واتجاه القدم بيضل زي ما هو */const B=r.B,h=B[n[0]],k=B[n[1]],f=B[n[2]],a=fK.distanceTo(fH),b=fA.distanceTo(fK),D=clamp(fT.distanceTo(fH),(a+b)*.35,(a+b)*.997),D0=fA.distanceTo(fH),an=d=>Math.PI-Math.acos(clamp((a*a+b*b-d*d)/(2*a*b),-1,1)),dk=an(D)-an(D0);
+ f.getWorldQuaternion(qC);fX.setFromMatrixColumn(k.matrixWorld,0).normalize();qA.setFromAxisAngle(fX,dk);fu.copy(fA).sub(fK).applyQuaternion(qA).add(fK).sub(fH).normalize();fw_.copy(fT).sub(fH).normalize();qB.setFromUnitVectors(fu,fw_);
+ k.rotateX(dk);h.parent.getWorldQuaternion(qD);qA.copy(qD).invert().multiply(qB).multiply(qD);h.quaternion.premultiply(qA);h.updateMatrixWorld(true);k.getWorldQuaternion(qA);f.quaternion.copy(qA.invert().multiply(qC))}
+function feet(r,p,uu,v,on,ok,dt,ball){const F=r.ft||(r.ft=[0,1].map(()=>({on:0,c:0,x:0,z:0,ox:0,oz:0,s:0})));if(!ok||p.x!==p.x){for(const q of F){q.on=0;q.ox=q.oz=q.s=0}return}
+ r.root.updateMatrixWorld(true);const own_=ball&&ball.own===G.act[r.i]&&!p.gk&&v>18;
+ r.gy=Math.min(...LEGN.map(n=>{const m=r.B[n[2]].matrixWorld;return Math.min(fX.set(0,-1.687,-1.1).applyMatrix4(m).y,fu.set(0,-1.687,3).applyMatrix4(m).y)}));r.gy=clamp(r.gy,-1,1.2);
+ for(let i=0;i<2;i++){const q=F[i],n=LEGN[i],u=uu+i*.5-Math.floor(uu+i*.5),idle=v<14;fA.setFromMatrixPosition(r.B[n[2]].matrixWorld);/* نقطة التلامس: الكعب أو المشط، الأوطى فيهم */const fm=r.B[n[2]].matrixWorld;fX.set(0,-1.687,-1.1).applyMatrix4(fm);fu.set(0,-1.687,3).applyMatrix4(fm);const c=fu.y<fX.y+.15?1:0,g=c?fu:fX;let lift=0,st=idle?q.s<=0:g.y<r.gy+.75&&u<.55;
+  if(q.s>0){q.s-=dt;lift=Math.sin(clamp(q.s/.2,0,1)*Math.PI)*1.8;if(!idle)q.s=0}
+  if(st){if(!q.on||q.c!==c||Math.hypot(q.x-g.x,q.z-g.z)>24){q.on=1;q.c=c;q.x=g.x+q.ox;q.z=g.z+q.oz}q.ox=q.x-g.x;q.oz=q.z-g.z;const m=Math.hypot(q.ox,q.oz);if(m>(idle?4.2:FMAX)){if(idle&&F[1-i].s<=0){q.s=.2;q.on=0}else{const w=Math.min(1,FMAX/m);q.ox*=w;q.oz*=w;q.x=g.x+q.ox;q.z=g.z+q.oz}}}
+  else{q.on=0;const w=Math.exp(-dt*(idle?14:16));q.ox*=w;q.oz*=w}
+  fT.set(fA.x+q.ox,fA.y+lift,fA.z+q.oz);
+  if(own_&&i===1&&u>.66&&u<.99){/* الدفشة: وجه البوت بيوصل لورا الكرة بالزبط */const w=Math.sin((u-.66)/.33*Math.PI)*.85,bx=ball.x-HX-p.fx*5.6-fT.x,bz=ball.y-HY-p.fy*5.6-fT.z,m=Math.hypot(bx,bz)||1,c=Math.min(m,6)/m*w;fT.x+=bx*c;fT.z+=bz*c;fT.y-=Math.max(0,fA.y-ANK-1.6)*w*.6}
+  if(Math.abs(fT.x-fA.x)+Math.abs(fT.z-fA.z)+Math.abs(fT.y-fA.y)<.04)continue;fH.setFromMatrixPosition(r.B[n[0]].matrixWorld);fK.setFromMatrixPosition(r.B[n[1]].matrixWorld);legTo(r,n)}}

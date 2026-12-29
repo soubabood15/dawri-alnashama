@@ -1,0 +1,56 @@
+'use strict';
+/* ============ كن أسطورة: القصة، اختيار التشكيلة، رأي المدرب والجمهور، والانتقالات ============ */
+const lform=()=>{const h=LE.hist.filter(e=>e.m!==0).slice(0,3);return h.length?h.reduce((s,e)=>s+e.r,0)/h.length:6.3},lgk=()=>LE.pos===0;
+/* مين بيلعب أساسي؟ ثقة المدرب، آخر مبارياتك، طاقتك، ومستواك بالنسبة لناديك */
+function legSel(){if(LE.out)return{out:1,why:LE.out.w,start:false};if(LE.en<28)return{start:false,why:'en'};
+ const v=LE.trust+(lform()-6)*14+(LE.en-60)*.25+(ovr(LE.sk)-(T(LE.club).s-15))*1.2+[-8,0,9][LE.role??1];return{start:v>=42,why:v>=42?'':lform()<5.9?'form':'trust',v}}
+const LWHY={en:'طاقتك نازلة، فبدّه يريّحك أول المباراة.',form:'آخر مبارياتك ما أقنعته. بدّه منك ردّ لما تنزل.',trust:'بدّه يشوف منك أكثر قبل ما يعتمد عليك من البداية.',tired:'تعبت وخلصت طاقتك',bad:'المدرب ما عجبه أداءك',ask:'إنت طلبت التبديل',red:'طرد',inj:'إصابة خفيفة',ban:'موقوف بسبب الطرد'};
+/* رأي المدرب بينحكى من أرقام آخر مباراة */
+function legCoachSay(){const h=LE.hist[0],s=legSel();if(LE.out)return LE.out.w==='inj'?'سلامتك أول إشي. ارجعلنا لما تجهز.':'الطرد كلّفنا. تعلّم تمسك أعصابك.';if(!h)return lgk()?'المرمى أمانة. احكي مع دفاعك ولا تطلع إلا وإنت متأكد.':'أهلاً فيك. العب ببساطة وخلّي شغلك يحكي عنك.';
+ if(h.m===0)return'صبرك عالدكة محسوب إلك. فرصتك جاي.';if(LE.en<30)return'شكلك تعبان. ارتاح هالأسبوع، ما بدّي أخسرك.';if(h.w==='bad')return'طلّعتك لأنك كنت برا المباراة. بدّي أشوف وجه ثاني.';
+ if(lgk())return h.gc===0?'شباك نظيفة! هيك الحارس بيكسب مباريات.':h.sv>3?'لولا تصدياتك كانت النتيجة أكبر بكثير.':h.gc>2?'أهداف كثيرة دخلت. اشتغل على تمركزك.':'منيح، بس بدّي منك ثقة أكثر بالطلعات.';
+ if(h.g>1)return'لما تكون هيك، الفريق كله بيلعب إلك.';if(h.r>=7.5)return'أداء كبير. حافظ على هالمستوى وإنت أول اسم بالتشكيلة.';if(LE.pos<5&&h.tk<2)return'مدافع بدون قطع كرات؟ بدّي منك شراسة أكثر.';if(h.ps<4)return'بتخسر الكرة بسرعة. مرّر وتحرّك.';if(h.r<6)return'مش هاد اللاعب اللي بعرفه. رد عليّ بالملعب.';return s.start?'شغلك مرتّب. بدّي منك لمسة تحسم المباراة.':'قرّبت. كمان مباراة منيحة وبترجع أساسي.'}
+const moodN=v=>v>=80?'بغنّوا باسمك':v>=60?'بحبوك':v>=38?'لسا بيحكموا عليك':v>=20?'مش راضيين':'بصفّروا عليك';
+function legFansSay(){const h=LE.hist[0],m=LE.mood;if(!h)return'«مين هالولد الجديد؟ خلينا نشوف.»';if(h.red)return'«ضيّعنا بالطرد!»';if(m>=80)return lgk()?'«سور عمّان! ما حدا بيمرق منه.»':'«هاد ابن النادي، وهاد نجمنا!»';if(h.g>0)return'«شفتوا هدفه؟ حطّوه أساسي!»';if(m<25)return'«شو بيعمل بالملعب؟ بدّلوه!»';if(m<45)return'«فيه إشي، بس بدّه وقت.»';return'«لاعب بيركض وبيقاتل، هيك بدنا.»'}
+/* ---------- فصول القصة ---------- */
+const LCH=[['ابن الحارة','العب أول مباراة رسمية',()=>LE.apps>0],['اسمك عالورقة','ابدأ أساسي 3 مباريات',()=>LE.starts>=3],['حديث البلد','خذ رجل المباراة مرة',()=>LE.motm>0],['ثقة المدرب','وصّل ثقة المدرب لـ75',()=>LE.trust>=75],['ليلة الديربي','افز على منافس أقوى منك بتقييم 7 أو أكثر',()=>LE.big>0],['قميص النشامى','وصّل مستواك لـ74 وينضم اسمك للمنتخب',()=>ovr(LE.sk)>=74],['البطل','خذ بطولة الدوري',()=>LE.cups>0],['أسطورة','وصّل جمهورك لـ100 ألف',()=>LE.fans>=1e5]];
+function legChap(){let up='';while(LE.ch<LCH.length&&LCH[LE.ch][2]()){up=LCH[LE.ch][0];LE.ch++;LE.pts++;LE.xp0=1}if(up)LE.chN=up}
+/* ---------- أحداث الأسبوع: كل حدث إله شرط، ولكل جواب أثر ---------- */
+/* الأثر: t ثقة، m جمهور، e طاقة، c دنانير، f نسبة مشجعين، p نقاط مهارة، k نقطة بمهارة */
+const EVS={
+ first:[()=>!LE.apps,'أول يوم بالنادي','الكابتن بيستقبلك بغرفة الملابس وبيقولك: «هون ما حدا بيحكي كثير. كلنا بنشوفك بالملعب.»',[['«جاي أشتغل وأتعلم»',{t:5},'الكابتن ابتسم وسلّم عليك. بداية هادية.'],['«جاي آخذ مكان أساسي»',{m:6,t:-2},'الشباب ضحكوا، بس الخبر وصل للجمهور وعجبهم.']]],
+ bench:[()=>LE.hist[0]&&LE.hist[0].st===0,'بعد الدكة','بدأت المباراة الماضية عالدكة. صحفي سألك وإنت طالع: «شو رأيك بقرار المدرب؟»',[['«قراره وبحترمه»',{t:7},'المدرب قرأ كلامك وقال للجهاز: هاد الولد عقله كبير.'],['«أنا لازم أكون أساسي»',{t:-6,m:8},'الجمهور وقف معك، بس المدرب زعل.']]],
+ slump:[()=>LE.hist.length>1&&lform()<5.9,'أيام صعبة','مباراتين مش بمستواك. أبوك اتصل: «ارجع عالحارة، العب مع الشباب، واتذكر ليش بلّشت.»',[['روح العب بالحارة',{m:7,e:-8,t:3},'لعبت بين البيوت لليل. رجعت مبسوط وخفيف.'],['ضل بالنادي وتمرّن',{e:-12,k:1},'ساعات زيادة على نفس الحركة لحد ما ضبطت.']]],
+ hero:[()=>LE.hist[0]&&LE.hist[0].r>=8,'الكل بيحكي عنك','صورتك بكل مكان بعد مباراتك الأخيرة، وبرنامج رياضي بدّه يستضيفك ليلة التمرين.',[['روح عالبرنامج',{f:.18,m:5,e:-10,t:-3},'حلقة حلوة ومشجعين جداد. بس نمت متأخر.'],['اعتذر ونام بكير',{t:5,e:8},'المدرب عرف، وانبسط من التزامك.']]],
+ kid:[()=>LE.apps>1&&LE.mood>=50,'رسالة من مشجّع','ولد عمره 9 سنين بعثلك رسمة إلك بقميص النادي، وبدّه يشوفك بالتمرين.',[['اعزمه عالتمرين',{m:10,f:.06},'الولد ما نام من الفرحة، والفيديو انتشر.'],['ابعثله قميص موقّع',{m:5,c:-150},'وصله القميص، ولبسه عالمدرسة.']]],
+ rival:[()=>LE.apps>1&&LG.r<9,'استفزاز قبل المباراة','نجم الخصم حكى قدّام الكاميرات: «هاد لاعب عادي، رح أخبّيه بجيبتي.»',[['رد عليه: «بنشوف بالملعب»',{m:9,t:-1},'الجمهور ولّع، والمدرّجات رح تكون مليانة.'],['ما ترد',{t:5},'المدرب: «هيك بيتصرف الكبار.»']]],
+ extra:[()=>LE.apps>0&&LE.en>45,'تمرين زيادة',()=>lgk()?'مدرب الحراس بيقترح عليك حصة ارتماء لحالك بعد التمرين.':'المساعد بيقترح عليك حصة خاصة لحالك بعد التمرين.',[['معك',{e:-14,k:2},'طلعت مهدود، بس الفرق واضح.'],['اليوم راحة',{e:8},'رجعت عالبيت وارتحت.']]],
+ boots:[()=>LE.fans>2500,'عرض إعلان','محل رياضة بعمّان بدّه صورتك على واجهته. المبلغ منيح، بس التصوير يوم كامل.',[['وافق',{c:2600,e:-12,f:.05},'صورتك عالواجهة، والحساب زاد.'],['ركّز على اللعب',{t:4},'المدرب سمع وعجبه تركيزك.']]],
+ friend:[()=>LE.apps>2&&LE.trust>=50,'زميلك متضايق','زميلك بالفريق صارله أسبوعين عالدكة، وبيقول إنه بدّه يترك النادي.',[['اقعد معه واسمعه',{t:7,e:-4},'رجع عالتمرين بروح ثانية. غرفة الملابس معك.'],['هاي مشكلته',{e:4,t:-4},'سكت وراح. الشباب لاحظوا.']]],
+ capt:[()=>LE.trust>=80&&LE.apps>5,'الشارة','المدرب ناداك لمكتبه: «الكابتن مصاب. بدّي إياك تلبس الشارة المباراة الجاي.»',[['«أنا قدّها»',{m:9,t:5},'لبست الشارة، والمدرّج كله وقف.'],['«في أحقّ مني»',{t:9},'تواضعك كسّبك احترام الكل.']]],
+ nat:[()=>ovr(LE.sk)>=74,'اتصال من المنتخب','رقم ما بتعرفه: «معك الجهاز الفني للنشامى. اسمك بالقائمة.»',[['«شرف إلي»',{f:.35,m:12,e:-8,p:1},'أول تمرين مع المنتخب. أمك بكت من الفرحة.'],['«بحتاج أرتاح هالمرة»',{e:15,m:-10},'تفهّموا، بس الجمهور زعل شوي.']]],
+ road:[()=>LE.apps>0,'طريق السفر','الباص طويل، والشباب بيلعبوا ورق ورا. بكرا المباراة.',[['العب معهم',{t:4,e:-4},'ضحك للصبح. صرتوا أقرب.'],['نام',{e:9},'وصلت مرتاح.']]],
+ field:[()=>LE.cash>=2500,'ملعب الحارة','شباب حارتك بيجمعوا تبرعات ليفرشوا الملعب عشب.',[['ادفع 2000 دينار',{c:-2000,m:14,f:.12},'الملعب صار أخضر، واسمك عالحيط.'],['شارك بمنشور',{f:.03},'وصلتهم تبرعات صغيرة، وشكروك.']]]};
+const legKey=()=>LE.sn*100+LG.r,evTxt=v=>typeof v==='function'?v():v;
+function legEvPick(){if(LE.evk===legKey()||LG.r>=9)return;LE.evk=legKey();LE.evo='';const ok=Object.keys(EVS).filter(k=>!LE.seen.includes(k)&&EVS[k][0]());if(!ok.length){LE.seen=LE.seen.filter(k=>['first','capt','nat'].includes(k));LE.ev='';return}
+ const hot=ok.filter(k=>['first','nat','capt','bench','slump','hero'].includes(k));LE.ev=hot[0]||ok[R()*ok.length|0];LE.seen.push(LE.ev)}
+function legFx(e){if(e.t)LE.trust=clamp(LE.trust+e.t,0,100);if(e.m)LE.mood=clamp(LE.mood+e.m,0,100);if(e.e)LE.en=clamp(LE.en+e.e,5,100);if(e.c)LE.cash=Math.max(0,LE.cash+e.c);if(e.f)LE.fans=Math.round(LE.fans*(1+e.f)+60*e.f);if(e.p)LE.pts+=e.p;if(e.k){const k=legMain()[0];LE.sk[k]=Math.min(99,LE.sk[k]+e.k)}}
+const legMain=()=>LE.pos===0?['def','sho','dri']:LE.pos>7?['sho','spd','dri']:LE.pos>4?['pas','sta','dri']:['def','sta','spd'];
+const fxTag=(n,v)=>v?`<i class="${v>0?'up':'dn'}">${n} <bdi dir="ltr">${v>0?'+':'−'}${typeof v==='number'&&Math.abs(v)<1?Math.round(Math.abs(v)*100)+'%':Math.abs(v)}</bdi></i>`:'';
+const fxTags=e=>fxTag('ثقة',e.t)+fxTag('جمهور',e.m)+fxTag('طاقة',e.e)+fxTag('دينار',e.c)+fxTag('مشجعين',e.f)+fxTag('نقطة مهارة',e.p)+(e.k?fxTag(sknN(legMain()[0]),e.k):'');
+/* ---------- الانتقالات: شباك الشتاء بنص الموسم، والصيف آخر الموسم ---------- */
+const winOpen=()=>LG.r===4||LG.r===5,ROLE=['بديل','منافسة على مكان','لاعب أساسي'];
+const legWage=(s=ovr(LE.sk))=>Math.round(Math.pow(Math.max(3,s-50),1.55)*22/50)*50;
+function legOffers(k,n){if(LE.ofk===k)return LE.of;LE.ofk=k;const o=ovr(LE.sk),f=clamp(lform(),5,9),lim=o+(f-5)*3.2+LE.trust*.05+(LE.req?3:0)+6;const L=TEAMS.filter(t=>t.id!==LE.club&&t.s<=lim+6).map(t=>[t,t.s*.6+R()*22]).sort((a,b)=>b[1]-a[1]).slice(0,n+(LE.req?1:0));
+ return LE.of=L.map(([t])=>{const d=o-(t.s-15);return{c:t.id,role:d>3?2:d>-4?1:0,w:Math.max(200,Math.round(legWage()*(.85+R()*.5+(t.s-72)*.012)/50)*50),fee:Math.round(legVal()/1000)*1000,n:0}})}
+const legOfCard=(e,i)=>{const t=T(e.c);return`<li><i class="sw" style="background:${scarfBg(t)}"></i><div><b>${t.n}</b><span>${ROLE[e.role]} · ${e.w} دينار بالمباراة · قيمة الصفقة ${fmt(e.fee)}</span></div>${btn('legTake','وقّع',0,i)}${e.n?'':btn('legAsk','اطلب أكثر',1,i)}</li>`};
+/* الانتقال بنص الموسم: نفس الجدول، بس بقميص ثاني */
+function legJoin(e){const old=LE.club;LE.clubs.unshift({c:old,a:LE.apps-(LE.ca||0),g:LE.g-(LE.cg||0)});LE.clubs.length=Math.min(6,LE.clubs.length);LE.ca=LE.apps;LE.cg=LE.g;LE.club=e.c;LE.role=e.role;LE.wage=e.w;LE.cash+=Math.round(e.w*2);LE.trust=[38,46,56][e.role];LE.mood=Math.round(lerp(50,LE.mood,.35));LE.req=0;LE.of=[];LE.mv=1;LE.riv=LE.riv.filter(q=>q.c!==e.c);if(!LE.riv.some(q=>q.c===old))LE.riv.push({c:old,n:squad(old)[10].name,g:0})}
+/* ---------- على الدكة: المباراة بتمشي بسرعة قدّامك لحد ما يناديك المدرب ---------- */
+const bnE=$('#lbn');let bnK='',bnF=0;
+function benchRun(){/* ميزانية وقت لكل فريم عشان ما يعلّق الجهاز */const t=performance.now(),n=bnF?46:9,ms=bnF?11:6;S.mute=true;for(let i=0;i<n&&G.bn&&G.state!=='end';i++){savePrev();step(DT);if(G.state==='goal'&&G.ct>.7)endCel();if(performance.now()-t>ms)break}S.mute=false}
+function benchView(){const on=G&&G.leg&&G.bn&&!G.demo&&G.state!=='end'&&!ui.innerHTML;if(!on){if(bnK){bnK='';bnE.innerHTML='';bnE.className='';bnF=0}return}
+ const b=G.bn,k=[b.out||b.why,G.score.join(),bnF,minute()].join('|');if(k===bnK)return;const nw=!bnK;bnK=k;$('#touch').classList.add('hide');const gl_=G.goals[G.goals.length-1];if(nw||!bnE.firstChild){bnE.className='on';bnE.innerHTML='<h2></h2><p></p><div class="g"></div><button class="btn alt"></button>';bnE.lastChild.onclick=()=>{bnF=1}}
+ bnE.children[0].textContent=tr(b.out==='red'?'طرد! بتكمّل من برا':b.out?'طلعت من الملعب':'إنت عالدكة');bnE.children[1].textContent=tr(b.out?LWHY[b.out]||'':LWHY[b.why]||LWHY.trust);bnE.children[2].innerHTML=gl_?tr(`هدف! د${gl_.m} · ${gl_.nm} (${G.teams[gl_.t].n})`):tr(b.out?'الفريق بكمّل المباراة':'سخّن وخلّيك جاهز، المدرب رح يناديك');bnE.children[3].textContent=tr(b.out?'لآخر المباراة':'سرّع لحد ما أنزل');bnE.children[3].style.visibility=bnF?'hidden':''}
+/* مباراة وإنت مصاب أو موقوف: الفريق بيلعب بدونك */
+function legSkip(){const o=nextOpp(),d=(T(LE.club).s-T(o).s)*.055,a=pois(1.3*Math.exp(d*.7)),b=pois(1.25*Math.exp(-d*.7));legEnter();LE.hist.unshift({o,a,b,r:0,g:0,m:0});LE.hist.length=Math.min(6,LE.hist.length);LE.en=Math.min(100,LE.en+30);if(--LE.out.n<=0)LE.out=null;for(const q of LE.riv)q.g+=pois(.28+(T(q.c).s-70)*.022);leagueResult(a,b);store.set('legend',LE);legHome();toast(`${T(LE.club).n} ${a} - ${b} ${T(o).n}`,2400)}
