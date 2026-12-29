@@ -77,15 +77,15 @@ function sbDraw(){if(!G)return;const k=G.teams[0].n+G.teams[1].n+G.score+minute(
  g.fillStyle='#fff';g.font='92px Lalezar,Tahoma';g.fillText(G.teams[0].n,780,190,430);g.fillText(G.teams[1].n,244,190,430);g.fillStyle='#ff4a30';g.font='190px Lalezar,Tahoma';g.fillText(G.score[0],780,340);g.fillText(G.score[1],244,340);g.fillStyle='#6dff8a';g.font='104px Lalezar,Tahoma';g.fillText(minute()+"'",512,440);sbT.needsUpdate=true}
 {const p=rimAt(rim.len*.5),x=p.x-depthAt(p)-4,g=new THREE.Group();g.position.set(x,topAt(p)+13,0);g.rotation.y=Math.PI/2;scene.add(g);add(new THREE.BoxGeometry(270,140,20),lam('#d9d7d0'),0,98,-2,g);add(new THREE.PlaneGeometry(248,120),new THREE.MeshBasicMaterial({map:sbT,toneMapped:false}),0,98,8.6,g);for(const s of[-1,1])add(new THREE.BoxGeometry(16,190,14),lam('#bdb9ae'),s*78,-60,-4,g)}
 /* الجمهور */
-const crowdU={t:{value:0},e:{value:0},map:{value:null}};
+const crowdU={w:{value:0},t:{value:0},e:{value:0},map:{value:null}};
 /* كل مشجّع صورة حقيقية لمجسم بشري (بتنعمل بـ look.js)، واللون بيتغير بس عالقميص */
 const pg=new THREE.PlaneGeometry(13.8,18.4).translate(0,9.8,-1.5);{const n=pg.attributes.normal;for(let i=0;i<n.count;i++)n.setXYZ(i,0,.62,.78)}
-const crM=new THREE.MeshLambertMaterial({alphaToCoverage:true,side:THREE.DoubleSide});crM.onBeforeCompile=s=>{s.uniforms.uT=crowdU.t;s.uniforms.uE=crowdU.e;s.uniforms.uM=crowdU.map;
- s.vertexShader='uniform float uT,uE;varying vec2 vA;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+const crM=new THREE.MeshLambertMaterial({alphaToCoverage:true,side:THREE.DoubleSide});crM.onBeforeCompile=s=>{s.uniforms.uT=crowdU.t;s.uniforms.uE=crowdU.e;s.uniforms.uW=crowdU.w;s.uniforms.uM=crowdU.map;
+ s.vertexShader='uniform float uT,uE,uW;varying vec2 vA;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
  float ph=instanceMatrix[3][0]*1.7+instanceMatrix[3][1]*2.3+instanceMatrix[3][2]*1.1,id=floor(fract(sin(ph)*4375.5)*16.);
  float act=step(1.-uE*.95-.06,fract(ph*.37)),jump=abs(sin(uT*(5.+sin(ph))+ph)),up=act*step(.35-uE*.3,jump);
  vA=vec2((mod(id,4.)+uv.x+up*4.)/8.,(floor(id/4.)+uv.y)/4.);
- transformed.y+=act*(1.2+jump*(1.+uE*4.));transformed.x+=sin(uT*1.3+ph)*.25*uv.y;`);
+ /* الهدف: المدرج كله بينط على إيقاع واحد، والموجة بتلف */float hop=abs(sin(uT*5.24+instanceMatrix[3][0]*.0016+fract(ph)*.5));transformed.y+=act*(1.2+mix(jump,hop,uW*.75)*(1.+uE*4.+uW*2.6));transformed.x+=sin(uT*1.3+ph)*.25*uv.y;`);
  s.fragmentShader='uniform sampler2D uM;varying vec2 vA;\n'+s.fragmentShader.replace('#include <color_fragment>',`
  {vec4 q=texture2D(uM,vA);float al=smoothstep(.22,.62,q.a);if(al<.08)discard;vec3 k=q.rgb/max(q.a,.05);float mx=max(k.r,max(k.g,k.b)),mn=min(k.r,min(k.g,k.b)),sh=1.-smoothstep(.10,.22,(mx-mn)/max(mx,.001));
  #ifdef USE_COLOR

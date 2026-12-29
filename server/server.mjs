@@ -20,22 +20,24 @@ const ctx = vm.createContext({document: {querySelector: () => el}, localStorage:
 // صفارة الحكم وصوت الجمهور وكلام الشاشة بينبعثوا للاعبين كأحداث
 vm.runInContext(`const EV=(...a)=>{if(G&&G.ev)G.ev.push(a)},SENT=new Set(['whistle','post','roar']),S=new Proxy({},{get:(_,k)=>k==='mute'?false:(...a)=>{if(SENT.has(k))EV(k,...a)}});
 const REC=[],record=()=>{},hud=()=>{},showHalf=()=>EV('toast','نهاية الشوط الأول',2600),endMatch=()=>{};`, ctx);
-for (const f of ['utils', 'teams', 'match', 'versus']) vm.runInContext(readFileSync(path.join(root, `js/${f}.js`), 'utf8'), ctx, {filename: f + '.js'});
+for (const f of ['utils', 'teams', 'match', 'versus', 'cel-root', 'cele']) vm.runInContext(readFileSync(path.join(root, `js/${f}.js`), 'utf8'), ctx, {filename: f + '.js'});
 const E = vm.runInContext(`(()=>{toast=(h,ms,g)=>EV('toast',h,ms,!!g);
  const use=g=>{G=g;KG=g.o.wet?.33:.42;inp=g.U[g.ut].inp};
  return{make(o){newMatch(o);G.srv=true;G.ev=[];return G},
  step(g,ins){use(g);for(const t of[0,1]){const q=ins[t];if(q)applyBits(g.U[t].inp,q.x,q.y,q.b)}step(DT)},
- shadow(g){use(g);return newShadow()},pack(g,sh){use(g);return packState(sh)},cleanName,clubs:TEAMS.map(t=>t.id)}})()`, ctx);
+ shadow(g){use(g);return newShadow()},pack(g,sh){use(g);return packState(sh)},cleanName,celSlots,clubs:TEAMS.map(t=>t.id)}})()`, ctx);
 
 /* ---------- الغرف ---------- */
 const users = new Map(), rooms = new Set(), codes = new Map(), queue = {ranked: [], casual: []}, pairs = new Map(), born = new Map();
 let conns = 0;
 const club = c => E.clubs.includes(c) ? c : E.clubs[0];
+/* احتفالات اللاعب: أسماء من القائمة بس */
+const cel = (u, m) => { if (m.cel) u.cel = E.celSlots(m.cel); };
 const pub = p => ({n: p.n, r: p.r, w: p.w, d: p.d, l: p.l});
 
 function startRoom(a, b, mode) {
   for (const u of [a, b]) unqueue(u);
-  const o = {me: a.club, opp: b.club, lv: 1, len: LEN, vs: true, wet: randomInt(4) === 0};
+  const o = {me: a.club, opp: b.club, lv: 1, len: LEN, vs: true, wet: randomInt(4) === 0, cs: [a.cel, b.cel]};
   const r = {u: [a, b], mode, o, g: E.make(o), q: [[], []], ack: [0, 0], idle: [0, 0], sh: null, full: [1, 1], ev: [[], []], n: 0, w: 0, gone: [0, 0], left: [WAIT, WAIT], elo: [a.p.r, b.p.r], names: [a.p.n, b.p.n]};
   rooms.add(r);
   for (const i of [0, 1]) { r.u[i].room = r; r.u[i].side = i; hello(r, i); }
@@ -96,10 +98,10 @@ function match() {
 
 /* ---------- الرسائل ---------- */
 const ON = {
-  q(u, m) { if (u.room || !Object.hasOwn(queue, m.m)) return; unqueue(u); if (m.club) u.club = club(m.club); queue[m.m].push({u, at: Date.now()}); match(); },
+  q(u, m) { if (u.room || !Object.hasOwn(queue, m.m)) return; unqueue(u); cel(u, m); if (m.club) u.club = club(m.club); queue[m.m].push({u, at: Date.now()}); match(); },
   x(u) { unqueue(u); },
-  room(u, m) { if (u.room) return; unqueue(u); u.club = club(m.club); const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let c; do c = Array.from({length: 5}, () => A[randomInt(A.length)]).join(''); while (codes.has(c)); u.code = c; codes.set(c, u); u.send({t: 'code', c}); },
-  join(u, m) { if (u.room) return; const h = codes.get(String(m.c)); if (++u.tries > 20 || !h || h === u) return u.send({t: 'err', c: 'code'}); u.club = club(m.club); startRoom(h, u, 'casual'); },
+  room(u, m) { if (u.room) return; unqueue(u); cel(u, m); u.club = club(m.club); const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let c; do c = Array.from({length: 5}, () => A[randomInt(A.length)]).join(''); while (codes.has(c)); u.code = c; codes.set(c, u); u.send({t: 'code', c}); },
+  join(u, m) { if (u.room) return; const h = codes.get(String(m.c)); if (++u.tries > 20 || !h || h === u) return u.send({t: 'err', c: 'code'}); cel(u, m); u.club = club(m.club); startRoom(h, u, 'casual'); },
   i(u, m) {
     const r = u.room;
     if (!r || !Number.isInteger(m.s) || m.s <= u.seq || m.s > u.seq + 600 || !Number.isInteger(m.b)) return;
@@ -130,7 +132,7 @@ function connect(c, ip) {
       }
       u = users.get(p.id);
       if (u) { if (u.c && u.c !== c) { const o = u.c; u.c = null; o.send({t: 'err', c: 'old'}); o.close(); } }
-      else { u = {p, rtt: 60, seq: 0, tries: 0, room: null, send(x) { this.c && this.c.send(x); }}; users.set(p.id, u); }
+      else { u = {p, cel: E.celSlots(), rtt: 60, seq: 0, tries: 0, room: null, send(x) { this.c && this.c.send(x); }}; users.set(p.id, u); }
       u.c = c; if (p.n !== name) { p.n = name; db.save(); }
       if (!u.room) u.club = club(m.club);
       u.send({t: 'me', id: p.id, tok: t, p: pub(p)});

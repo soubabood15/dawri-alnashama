@@ -16,18 +16,28 @@ const FACE=`uniform vec4 uF,uF2;vec3 faceM(vec3 q){float w=smoothstep(28.7,29.7,
  float n=exp(-pow((q.y-30.95)/.42,2.)-pow(q.x/.36,2.))*f;q.z+=n*uF.z*.24;q.x*=1.+uF2.x*.26*exp(-pow((q.y-30.8)/.26,2.))*f*smoothstep(.62,.3,abs(q.x));
  q.z+=uF2.y*.17*exp(-pow((q.y-29.65)/.34,2.))*f*w;q.x+=sign(q.x)*uF2.z*.09*exp(-pow((q.y-30.85)/.42,2.))*smoothstep(.5,1.,abs(q.x))*f;q.z+=uF2.w*.09*exp(-pow((q.y-31.85)/.2,2.))*f;return q;}
 `;
+/* تعابير الوجه: ابتسامة، فتحة فم، وحواجب. الشفة التحتا بتنعرف من مكانها على صورة الجلد، فالفم بينفتح عند خط الشفايف الحقيقي */
+const EXPR=`#include <skinning_pars_vertex>
+vec3 exprM(vec3 q,vec3 o,vec2 u){float s_=bindMatrixInverse[0][3],o_=max(bindMatrixInverse[1][3],0.),b_=bindMatrixInverse[2][3];if(o.y<28.6||o.z<.8)return q;float x=abs(o.x),f=smoothstep(1.2,2.4,o.z),in_=step(u.y,.08)*step(.55,u.x)*step(u.x,.625);
+ float c=exp(-pow((x-.47)/.24,2.)-pow((o.y-30.23)/.26,2.))*smoothstep(1.8,2.6,o.z);q.y+=c*.105*s_;q.x+=sign(o.x)*c*.13*max(s_,0.);q.z-=c*.05*max(s_,0.);
+ float ck=exp(-pow((x-.98)/.4,2.)-pow((o.y-30.72)/.36,2.))*f*(1.-in_)*max(s_,0.);q.z+=ck*.12;q.y+=ck*.08;
+ float lo=mix(step(.8795,u.x)*step(o.y,30.29),step(u.x,.5835),in_),lip=clamp(1.-x*x/.24,0.,1.),ch=smoothstep(1.35,.35,x)*smoothstep(28.7,29.5,o.y),w=lo*mix(ch,lip,smoothstep(29.75,30.12,o.y))*smoothstep(1.2,2.6,o.z);q.y-=w*o_*.36;q.z-=w*o_*.05;
+ float up=(1.-lo)*(1.-in_)*step(30.2,o.y)*exp(-pow((o.y-30.3)/.2,2.))*clamp(1.-x*x/.24,0.,1.)*smoothstep(2.4,2.9,o.z);q.y+=up*o_*.07;
+ /* صف الأسنان الفوقاني */if(in_>.5&&lo<.5&&o.z>2.86&&o.y>30.335&&o.y<30.6){q.y=mix(q.y,30.215,smoothstep(.12,.4,o_)*lip);q.z-=.05*o_;}
+ float bw=exp(-pow((o.y-31.95)/.3,2.))*smoothstep(2.,1.2,x)*f;q.y+=bw*.12*b_;return q;}`;
 const faceU=(s,f)=>{s.uniforms.uF={value:new THREE.Quaternion(f[0],f[1],f[2],f[3])};s.uniforms.uF2={value:new THREE.Quaternion(f[4],f[5],f[6],f[7])}};
 const faceOf=k=>[...Array(8)].map((_,i)=>{const v=Math.sin(k*(12.9898+i*4.37)+i*78.233)*43758.5453;return(v-Math.floor(v))*2-1});
 /* الجلد: مسام، لمعة خفيفة عالجبين والأنف، ودفا عند حد الظل (الضو بيتغلغل تحت الجلد) */
 const SKEYS=[],skinMs={};function skinMat(tone,beard,glove,hair,fk=0){const key=[tone,beard,glove,hair,fk].join();if(skinMs[key])return skinMs[key];const m=new THREE.MeshStandardMaterial({map:IMT['s'+tone],roughness:.46,metalness:0,color:['#e9ebe6','#e2e6e0','#e2e2da','#f2ece8'][tone]}),f=faceOf(fk);m.color.multiplyScalar(1.28);
  m.onBeforeCompile=s=>{faceU(s,f);s.uniforms.uBd={value:[.22,.6,.95][beard]};s.uniforms.uBc={value:new THREE.Color(hair)};s.uniforms.uGl={value:new THREE.Color(glove||'#000')};s.uniforms.uHg={value:glove?1:0};
-  s.vertexShader='attribute float aM;varying float vM;varying vec3 vQ;\n'+FACE+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvM=aM;vQ=position;transformed=faceM(transformed);'+(glove?'if(aM>190.&&aM<240.)transformed+=normal*.13;':''));
+  s.vertexShader='attribute float aM;varying float vM;varying vec3 vQ;\n'+FACE+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvM=aM;vQ=position;transformed=exprM(faceM(transformed),position,uv);'+(glove?'if(aM>190.&&aM<240.)transformed+=normal*.13;':'')).replace('#include <skinning_pars_vertex>',EXPR);
   s.fragmentShader='uniform float uBd,uHg;uniform vec3 uBc,uGl;varying float vM;varying vec3 vQ;\n'+NOISE+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
   float px_=fwidth(vQ.y),nr_=1.-smoothstep(.02,.09,px_);
   if(vM<130.){float b=clamp(vM/120.,0.,1.)*uBd;float n=vn(vQ.xy*26.+vQ.z*19.)*.5+vn(vQ.xy*61.)*.5;diffuseColor.rgb=mix(diffuseColor.rgb,uBc*1.5,b*(.45+.75*n)*.85);
    if(vQ.y>28.6)diffuseColor.rgb*=mix(1.,.90+.2*fbm(vQ.xy*7.+vQ.z*5.),nr_);}
   /* فروة الراس تحت الشعر بلونه، فما بتبين فراغات */
   if(vM<130.){float hl=vQ.y-(33.25-clamp(2.3-vQ.z,0.,2.9)*1.0)+(vn(vQ.xz*9.)-.5)*.22,hs_=vn(vec2(atan(vQ.x,vQ.z)*34.,vQ.y*2.));diffuseColor.rgb=mix(diffuseColor.rgb,uBc*(.35+.8*hs_),smoothstep(-.12,.34,hl)*.94);}
+  if(vMapUv.y<.08&&vMapUv.x>.55&&vMapUv.x<.625&&vQ.y>29.5&&vQ.y<30.8&&vQ.z>.7)diffuseColor.rgb=mix(vec3(.10,.022,.02),vec3(.72,.69,.62),smoothstep(30.31,30.35,vQ.y)*step(.5925,vMapUv.x)*smoothstep(2.8,2.9,vQ.z)*smoothstep(.42,.3,abs(vQ.x)));
   if(vM>=130.&&vM<240.&&uHg>.5)diffuseColor.rgb=uGl*(.8+.3*vn(vQ.xy*9.));`).replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
   if(vM>240.)roughnessFactor=.12;else if(vQ.y>28.6)roughnessFactor=mix(.60,.44,smoothstep(.9,.2,abs(vQ.x))*smoothstep(30.3,31.,vQ.y));`).replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
   if(nr_>0.&&vM<130.){vec2 e=vec2(.02,0.);vec3 k=vQ*vec3(58.);float a=vn(k.xy+k.z),bx_=vn(k.xy+k.z+vec2(.6,0.))-a,by_=vn(k.xy+k.z+vec2(0.,.6))-a;normal=normalize(normal+vec3(bx_,by_,0.)*.10*nr_);}`).replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
@@ -36,7 +46,7 @@ const SKEYS=[],skinMs={};function skinMat(tone,beard,glove,hair,fk=0){const key=
   #endif`)};m.customProgramCacheKey=()=>'skin'+(glove?1:0);return keep(skinMs,key,m)}
 /* بنحتفظ بآخر 90 مادة وبنتخلص من القديم، عشان الذاكرة ما تكبر مع كل مباراة */
 const keep=(o,k,m)=>{o[k]=m;SKEYS.push([o,k]);if(SKEYS.length>200){const[a,b]=SKEYS.shift();if(a[b]&&!rigs.some(r=>r.m.material.includes&&r.m.material.includes(a[b]))){a[b].dispose();delete a[b]}else SKEYS.push([a,b])}return m};
-const hairMs={};const hairMat=(c,k,fk=0)=>{const key=[c,k,fk].join();if(hairMs[key])return hairMs[key];const m=new THREE.MeshStandardMaterial({map:IMT[k],color:c,roughness:.74,alphaTest:k==='brow'?.22:.17,alphaToCoverage:true,side:THREE.DoubleSide}),f=faceOf(fk);m.onBeforeCompile=s=>{faceU(s,f);s.vertexShader=FACE+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ntransformed=faceM(transformed);')};m.customProgramCacheKey=()=>'hair';return keep(hairMs,key,m)};
+const hairMs={};const hairMat=(c,k,fk=0)=>{const key=[c,k,fk].join();if(hairMs[key])return hairMs[key];const m=new THREE.MeshStandardMaterial({map:IMT[k],color:c,roughness:.74,alphaTest:k==='brow'?.22:.17,alphaToCoverage:true,side:THREE.DoubleSide}),f=faceOf(fk);m.onBeforeCompile=s=>{faceU(s,f);s.vertexShader=FACE+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ntransformed=exprM(faceM(transformed),position,uv);').replace('#include <skinning_pars_vertex>',EXPR)};m.customProgramCacheKey=()=>'hair';return keep(hairMs,key,m)};
 /* اللبس: طيّات القماش من صورة بروز حقيقية، والأطراف بترفرف مع السرعة */
 const clothT={value:0},kitMat=()=>{const v={value:0},m=new THREE.MeshStandardMaterial({roughness:.56,metalness:0,normalMap:IMT.nrm,normalScale:new THREE.Vector2(.95,.95),side:THREE.DoubleSide});m.userData.v=v;
  m.onBeforeCompile=s=>{s.uniforms.uCT=clothT;s.uniforms.uV=v;/* الرقم والاسم أوضح من بعيد */s.fragmentShader=s.fragmentShader.replace('#include <map_fragment>','diffuseColor*=texture2D(map,vMapUv,-.8);');s.vertexShader='uniform float uCT,uV;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
@@ -75,7 +85,7 @@ const GKC=[{a:'#b7e03a',b:'#16181d',p:'plain'},{a:'#f08a2c',b:'#16181d',p:'plain
 function kitUp(){if(!G)return;const dark=G.kits.some(k=>lum(k.a)<.2);[...G.all,...G.refs].forEach((p,i)=>{const k=p.ref?(dark?REFK2:REFK):p.gk?GKC[p.t]:G.kits[p.t],r=rigs[i],mt=r.kit,key=[p.boot,p.t,p.i,p.num,p.name,k.a,k.b,k.p,p.gk,p.ref].join();if(r.key!==key){const first=!mt.map;mt.map&&mt.map.dispose();mt.map=playerTex(p,k);if(first)mt.needsUpdate=true;r.key=key}
  r.hs=p.hs;const fk=p.ref?900+p.i:(k0=>{let h=7;for(const c of k0)h=(h*31+c.charCodeAt(0))%9973;return h})(p.name);r.m.material=[skinMat(p.tone,p.beard,p.gk?'#f2f2ee':'',p.hair,fk),mt,hairMat(p.hair,'hair',fk),hairMat(p.hair,'brow',fk)];r.m.geometry=bodyGeo[r.lod][r.hs];r.root.scale.set(p.size*p.wide,p.size,p.size*p.wide)})}
 /* مستوى التفاصيل حسب حجم اللاعب على الشاشة، واللي برا الكاميرا ما بينرسم */
-const lv_=new THREE.Vector3();function rigView(r,x,z){lv_.set(x,16,z);const d=lv_.distanceTo(camr.position),px=34*H*gl.getPixelRatio()/(2*d*Math.tan(camr.fov*.00873));lv_.project(camr);const m=1.12+90/Math.max(d,60),vis=lv_.z<1&&Math.abs(lv_.x)<m&&Math.abs(lv_.y)<m+.2;r.root.visible=vis;const l=px>(r.lod?210:180)?0:1;if(l!==r.lod){r.lod=l;r.m.geometry=bodyGeo[l][r.hs]}for(let i=0;i<4;i++){const q=r.sh[i];q.visible=NIGHT&&i<PRE[Q.pre].sh;q.geometry=bodyGeo[1][r.hs]}return vis}
+const lv_=new THREE.Vector3();function rigView(r,x,z){lv_.set(x,16,z);const d=lv_.distanceTo(camr.position),px=34*H*gl.getPixelRatio()/(2*d*Math.tan(camr.fov*.00873));lv_.project(camr);const m=1.12+Math.max(90/Math.max(d,60),24/(d*Math.tan(camr.fov*.00873))),vis=lv_.z<1&&Math.abs(lv_.x)<m&&Math.abs(lv_.y)<m+.2;r.root.visible=vis;const l=px>(r.lod?210:180)?0:1;if(l!==r.lod){r.lod=l;r.m.geometry=bodyGeo[l][r.hs]}for(let i=0;i<4;i++){const q=r.sh[i];q.visible=NIGHT&&i<PRE[Q.pre].sh;q.geometry=bodyGeo[1][r.hs]}return vis}
 /* ============ الحركة ============
    الركض والركل من تسجيل بشر حقيقيين (moves-data.js). النص الفوقاني بينلعب من التسجيل، والرجلين بيمشوا على مسار القدم المسجّل
    بس مشدود على سرعة اللاعب الفعلية، فالقدم بتلزق بالأرض وما بتزحلق */
@@ -90,17 +100,17 @@ function foot(t){t-=Math.floor(t);const L=LC.L,d=LC.d,A=CL[LC.a].sw,B=CL[LC.b].s
 const qA=new THREE.Quaternion(),qB=new THREE.Quaternion(),qC=new THREE.Quaternion(),qD=new THREE.Quaternion(),setQ=(q,a,o)=>q.set(a[o],a[o+1],a[o+2],a[o+3]);
 const sampQ=(C,n,NB,b,u,out)=>{const f=(u-Math.floor(u))*n,i=Math.floor(f)%n,j=(i+1)%n;setQ(out,C,(i*NB+b)*4);setQ(qD,C,(j*NB+b)*4);return out.slerp(qD,f-Math.floor(f))};
 /* w = وزن الجسم، wa = وزن الذراعين (بينزل لما الذراع مشغولة بحركة ثانية) */
-function mocapUpper(r,u,w,wa,yaw){for(let b=0;b<10;b++){const k=b>3?wa:w;if(k<.01)continue;sampQ(CL[LC.a].q,32,10,b,u,qA);sampQ(CL[LC.b].q,32,10,b,u,qB);qA.slerp(qB,LC.w);if(LC.x>.02&&(b===4||b===7||b===5||b===8)){/* مرجحة أقوى للذراع بالسبرنت */sampQ(CL[LC.b].q,32,10,b,u+.5,qB);qB.slerp(qA,.5);qC.copy(qB).invert().multiply(qA);if(qC.w<0)qC.set(-qC.x,-qC.y,-qC.z,-qC.w);qC.set(qC.x*(1+.9*LC.x),qC.y*(1+.5*LC.x),qC.z*(1+.5*LC.x),qC.w).normalize();qA.copy(qB).multiply(qC)}if(b===1&&LC.x>0)qA.multiply(qC.set(Math.sin(.045*LC.x),0,0,Math.cos(.045*LC.x)));
+function mocapUpper(r,u,w,wa,yaw){for(let b=0;b<10;b++){const k=b>6?wa*(1-(r.wr||0)):b>3?wa:w;if(k<.01)continue;sampQ(CL[LC.a].q,32,10,b,u,qA);sampQ(CL[LC.b].q,32,10,b,u,qB);qA.slerp(qB,LC.w);if(LC.x>.02&&(b===4||b===7||b===5||b===8)){/* مرجحة أقوى للذراع بالسبرنت */sampQ(CL[LC.b].q,32,10,b,u+.5,qB);qB.slerp(qA,.5);qC.copy(qB).invert().multiply(qA);if(qC.w<0)qC.set(-qC.x,-qC.y,-qC.z,-qC.w);qC.set(qC.x*(1+.9*LC.x),qC.y*(1+.5*LC.x),qC.z*(1+.5*LC.x),qC.w).normalize();qA.copy(qB).multiply(qC)}if(b===1&&LC.x>0)qA.multiply(qC.set(Math.sin(.045*LC.x),0,0,Math.cos(.045*LC.x)));
   if(b===3){qC.set(0,Math.sin(yaw/2),0,Math.cos(yaw/2));qA.premultiply(qC)}r.B[UBN[b]].quaternion.slerp(qA,k)}}
 /* الركلة: t بالثواني من لحظة لمس الكرة (سالب = رجوع الرجل) */
 function mocapKick(r,t,w){const f=clamp((t-KC.t0)/(KC.t1-KC.t0),0,.999)*(KC.n-1),i=Math.floor(f),u=f-i;for(let b=0;b<16;b++){setQ(qA,KC.q,(i*16+b)*4);setQ(qB,KC.q,((i+1)*16+b)*4);qA.slerp(qB,u);r.B[b<10?UBN[b]:LBN[b-10]].quaternion.slerp(qA,b===3?w*.5:w)}return lerp(KC.hy[i],KC.hy[i+1],u)}
 /* عظمتين: من مكان الكاحل بنحسب زاوية الفخذ والركبة */
 function leg(z,y,hip){const dy=hip-y,D=clamp(hyp(z,dy),4.5,(L1+L2)*.997),f=Math.atan2(z,dy),k=Math.PI-Math.acos(clamp((L1*L1+L2*L2-D*D)/(2*L1*L2),-1,1)),b=Math.acos(clamp((L1*L1+D*D-L2*L2)/(2*L1*D),-1,1));return[-(f+b),k]}
 /* q: 0ميل 1لف جانبي 2ارتفاع 3فخذL 4ركبةL 5فخذR 6ركبةR 7كتفL 8كوعL 9فتحL 10كتفR 11كوعR 12فتحR 13راس 14لف الصدر 15فتحةL 16فتحةR 17قدمL 18قدمR 19حوض 20ميل حوض 21لفة الراس */
-function pose(r,p,dt,cel,ball){
+function pose(r,p,dt,ball){
  const live=dt>.0005,raw=p.spd||0;r.v=lerp(r.v??raw,raw,Math.min(1,dt*12));const v=r.v,a=smooth(30,115,v),sp=smooth(130,175,v),on=smooth(4,24,v),t=G.time+r.i*1.7,ph=p.run,c=Math.cos(ph),s=Math.sin(ph);
  const ty=Math.atan2(p.fx,p.fy);let d=ty-(r.ry??ty);d=Math.atan2(Math.sin(d),Math.cos(d));const ry0=r.ry??ty;r.ry=ry0+d*Math.min(1,dt*16);
- if(live){const ac=clamp((raw-(r.pv??raw))/dt/900,-1,1),om=clamp((r.ry-ry0)/dt,-6,6);r.ac=lerp(r.ac||0,ac,Math.min(1,dt*7));r.bk=lerp(r.bk||0,clamp(-om*v*.00075,-.26,.26),Math.min(1,dt*7))}r.pv=raw;
+ if(live){const ac=clamp((raw-(r.pv??raw))/dt/520,-1,1),om=clamp((r.ry-ry0)/dt,-6,6);r.ac=lerp(r.ac||0,ac,Math.min(1,dt*7));r.bk=lerp(r.bk||0,clamp(-om*v*.00092,-.32,.32),Math.min(1,dt*7))}r.pv=raw;
  /* اتجاه الحركة نسبة للجسم: بيسمح بالمشي الجانبي ولورا وهو مواجه الكرة */
  const n=hyp(p.vx||0,p.vy||0),fw=n>3?(p.vx*p.fx+p.vy*p.fy)/n:1,lt=n>3?(p.vx*p.fy-p.vy*p.fx)/n:0;
  const L=gaitAt(v),uu=ph/6.28319,hyc=(()=>{const f=(uu-Math.floor(uu))*32,i=Math.floor(f)%32,j=(i+1)%32,q=f-Math.floor(f);return lerp(lerp(CL[LC.a].hy[i],CL[LC.a].hy[j],q),lerp(CL[LC.b].hy[i],CL[LC.b].hy[j],q),LC.w)})(),live_=G.state==='play'||G.state==='replay'?1:0,by=lerp(-.25-.75*live_+Math.sin(t*1.5)*.05,hyc-lerp(.55,1.5,sp*.5+a*.5),on),hip=HIP+by;
@@ -109,7 +119,11 @@ function pose(r,p,dt,cel,ball){
  let k=60,q=[lean,0,by,A[0],A[1],B2[0],B2[1],on*(.1*a+am*c)+.03,-lerp(.22,el-.28*a*c,on),.12+.05*a,on*(.1*a-am*c)+.03,-lerp(.22,el+.28*a*c,on),.12+.05*a,-lean*.4+Math.sin(t)*.03,on*c*lerp(.08,.2,a),.05+lx/hip,.05-rx/hip,lp-A[0]-A[1],rp-B2[0]-B2[1],-on*c*lerp(.07,.13,a),on*s*lerp(.035,.06,a),0];
  if(on<.5){const b=1-on*2;q[7]+=Math.sin(t*1.1)*.05*b;q[10]-=Math.sin(t*1.1)*.05*b;q[1]+=Math.sin(t*.55)*.025*b;q[15]+=.05*b;q[16]+=.05*b;q[9]-=.12*b;q[12]-=.12*b;q[0]+=.10*b*live_;q[8]-=.25*b*live_;q[11]-=.25*b*live_}
  /* الراس بيلحق الكرة */
- if(ball&&!cel){let h=Math.atan2(ball.x-p.x,ball.y-p.y)-r.ry;h=Math.atan2(Math.sin(h),Math.cos(h));if(Math.abs(h)<2.2)q[21]=clamp(h,-1.05,1.05);const bd=hyp(ball.x-p.x,ball.y-p.y);if(bd<34)q[13]+=.32*(1-bd/60)}
+ if(ball&&!p.ce){let h=Math.atan2(ball.x-p.x,ball.y-p.y)-r.ry;h=Math.atan2(Math.sin(h),Math.cos(h));if(Math.abs(h)<2.2)q[21]=clamp(h,-1.05,1.05);const bd=hyp(ball.x-p.x,ball.y-p.y);if(bd<34)q[13]+=.32*(1-bd/60)}
+ /* الجسم بيسبق اللفّة: الراس أول، بعده الصدر */
+ r.ld=lerp(r.ld||0,clamp(d,-1.1,1.1)*on,Math.min(1,dt*10));if(!p.gk){q[14]+=r.ld*.3;q[21]=clamp((ball&&ball.own===p?q[21]*.35:q[21])+r.ld*.7,-1.1,1.1)}
+ /* وقفة لاعب جاهز: ركب مرخية، وزنه بينتقل من رجل لرجل، وذراعين مرخيين مش عمودين */
+ if(on<.99&&!p.gk&&!p.ref&&live_){const b=1-on,sw=Math.sin(t*1.25+r.i)*.6+Math.sin(t*.53+r.i*2.1)*.4,br=Math.sin(t*2.1),o=ball&&ball.own===p,h2=hip-1.15*b,g=leg(lz+.9*b*(o?-1:.4),ly,h2),e=leg(rz-.6*b*(o?-1.6:.4),ryy,h2);q[2]-=1.15*b;q[3]=lerp(q[3],g[0],b);q[4]=lerp(q[4],g[1],b);q[5]=lerp(q[5],e[0],b);q[6]=lerp(q[6],e[1],b);q[17]=lerp(q[17],-g[0]-g[1],b);q[18]=lerp(q[18],-e[0]-e[1],b);q[0]+=(.09+br*.012)*b;q[1]+=sw*.05*b;q[20]+=sw*.07*b;q[14]+=sw*.06*b;q[7]+=(-.12+sw*.07)*b;q[10]+=(-.12-sw*.07)*b;q[8]-=(.42+sw*.08)*b;q[11]-=(.42-sw*.08)*b;q[9]+=.07*b;q[12]+=.07*b;q[15]+=(.05-sw*.05)*b;q[16]+=(.05+sw*.05)*b}
  let act=0;
  if(p.gk&&a<.75&&!p.hold){const g=leg(lz,ly,hip-2.2),h=leg(rz,ryy,hip-2.2);q[0]=.34;q[2]=by-2.2;q[3]=g[0];q[4]=g[1];q[5]=h[0];q[6]=h[1];q[17]=lp-g[0]-g[1];q[18]=rp-h[0]-h[1];q[9]=q[12]=.5;q[7]=q[10]=-.4;q[8]=q[11]=-.95;q[15]+=.16;q[16]+=.16;q[13]-=.2}
  if(p.hold){q[7]=q[10]=-.85;q[8]=q[11]=-1.25;q[9]=q[12]=-.22}
@@ -121,7 +135,7 @@ function pose(r,p,dt,cel,ball){
  else if(dvR){/* ارتماء: دفعة، طيران ممدود عند ارتفاع الكرة، هبوط عالجنب، وقيام */const s=(p.dv||1)*(p.fx>0?1:-1),T=p.dive>0?p.dT:.9,z=p.dz||10,up=clamp(T/.2,0,1),dn=smooth(.34,.62,T),ro=lerp(z>30?1.05:1.42,1.5,dn),hp=lerp(lerp(15,clamp(z*.8,6,26),up),4.6,dn);
   if(p.dive<=0&&p.fallk<.3)old([.7,0,-9.5,-1.4,2.0,-.6,1.6,-.7,-.6,.4,-.7,-.6,.4,0,0,.1,.1],12);
   else{const L_=s<0,hi=-2.95,lo=lerp(-2.7,-2.3,dn);old([.02,ro*up*s,hp-18.4-ro*up*2.4,L_?-.1:-.75*up,L_?.18:1.15,L_?-.75*up:-.1,L_?1.15:.18,L_?hi:lo,-.14,L_?.05:.16,L_?lo:hi,-.14,L_?.16:.05,-.25,0,.08,.08],T<.22?22:15)}}
- else if(p.stun>.1&&!cel)old([.5,.08,-3.2,-.85,1.35,-.15,.95,-.6,-.7,.45,-.4,-.7,.45,.25,0,.08,.08],12);
+ else if(p.stun>.1)old([.5,.08,-3.2,-.85,1.35,-.15,.95,-.6,-.7,.45,-.4,-.7,.45,.25,0,.08,.08],12);
  if(p.jump>0&&!act){/* قفزة الراسية */const u=1-clamp(p.jump/.5,0,1),h=Math.sin(u*Math.PI),nod=smooth(.25,.5,u)*(1-smooth(.6,1,u)),hh=clamp((p.jz||34)-32,1,10);q[2]=by+h*hh;q[0]=lerp(-.22,.34,nod);q[13]=lerp(-.25,.42,nod);q[3]=-.25*h;q[4]=.95*h;q[5]=.1*h;q[6]=1.2*h;q[17]=q[18]=.5*h;q[7]=-.7;q[10]=-.7;q[8]=q[11]=-1.1;q[9]=q[12]=.75;if(p.gk){q[7]=q[10]=-2.9;q[8]=q[11]=-.2;q[9]=q[12]=.05}k=26}
  if(p.thr>0&&!act){const u=p.thr>=.5?0:1-p.thr/.35,w=smooth(0,.5,u);q[7]=q[10]=lerp(-3.25,-1.75,w);q[8]=q[11]=lerp(-1.0,-.2,w);q[9]=q[12]=-.12;q[0]=lerp(-.22,.3,w);k=24}
  if(p.chest>0&&!act){q[0]=-.24;q[9]=q[12]=.75;q[7]=q[10]=-.3;q[13]=.45;k=20}
@@ -130,17 +144,20 @@ function pose(r,p,dt,cel,ball){
  if(p.trn>.05&&!act){const e=Math.min(1,p.trn);q[2]-=2.6*e;q[0]+=.12*e;q[15]+=.15*e;q[16]+=.15*e;q[9]+=.38*e;q[12]+=.38*e;q[3]-=.22*e;q[4]+=.42*e;q[5]-=.22*e;q[6]+=.42*e;q[17]-=.2*e;q[18]-=.2*e}
  /* مهارات المبارزة */
  if(p.mk&&!act){const u=clamp(p.mt/MOVES1[p.mk].T,0,1),e=Math.sin(u*Math.PI);if(p.mk==='step'){const s=p.ms>0;q[1]-=.24*e*p.ms;q[s?5:3]-=.75*e;q[s?6:4]+=.55*e;q[s?16:15]+=.55*Math.sin(u*6.283);q[2]-=2.2*e;q[9]+=.5*e;q[12]+=.5*e}else if(p.mk==='roul'){q[2]-=1.8*e;q[9]=q[12]=.95;q[3]-=.35*Math.sin(u*12.6);q[5]+=.35*Math.sin(u*12.6);q[4]+=.4*e;q[6]+=.4*e}else if(p.mk==='drag'){q[0]-=.16*e;q[5]-=.7*e;q[6]+=.5*e;q[18]+=.5*e;q[2]-=1.6*e}else{q[5]+=.7*e;q[6]+=1.3*e;q[0]+=.2*e}k=30}
- if(p.trip&&p.stun<=.05)p.trip=0;if(p.trip&&p.stun>.1&&!cel){old([.62,.35,-6.5,-.9,1.6,.35,.6,-1.3,-.4,.9,-.3,-.5,1.0,.1,0,.25,.1],15)}
+ if(p.trip&&p.stun<=.05)p.trip=0;if(p.trip&&p.stun>.1){old([.62,.35,-6.5,-.9,1.6,.35,.6,-1.3,-.4,.9,-.3,-.5,1.0,.1,0,.25,.1],15)}
  if(p.bump>0&&!act){/* كتف بكتف: ميلان وذراع للتوازن */const e=smooth(0,.16,p.bump),s=clamp(p.bs||0,-1,1);q[1]+=s*.17*e;q[14]+=s*.22*e;q[9]=lerp(q[9],.85,e*(s>0?1:.4));q[12]=lerp(q[12],.85,e*(s>0?.4:1));q[8]=lerp(q[8],-.9,e*.5);q[11]=lerp(q[11],-.9,e*.5);k=Math.max(k,26)}
  if(p.ref&&p.sig>0){const w=smooth(0,.3,p.sig);if(p.sk==='yellow'||p.sk==='red'||p.sk==='flag'){q[10]=lerp(q[10],-3.0,w);q[11]=-.08;q[12]=.12}else if(p.sk==='pen'){q[10]=lerp(q[10],-1.05,w);q[11]=-.05}else{const s=(p.sd||1)*(p.fy>0?1:-1);if(s>0){q[9]=1.5*w;q[7]=0;q[8]=-.05}else{q[12]=1.5*w;q[10]=0;q[11]=-.05}}k=14}
- if(cel){const j=Math.abs(Math.sin(G.time*6.5+r.i));if(cel===2&&p.ck===1&&p.spd<120){/* انزلاق عالركب */q[0]=-.28;q[2]=-8.6;q[3]=-.15;q[4]=1.95;q[5]=-.15;q[6]=1.95;q[17]=q[18]=.9;q[9]=q[12]=1.2;q[7]=q[10]=-.5;q[8]=q[11]=-.2;q[13]=-.3}else if(cel===2&&p.ck===2){const h=Math.abs(Math.sin(G.time*5));q[2]=by+h*9;q[10]=-3.0;q[11]=-.35;q[7]=-.4;q[8]=-1.6;q[5]=-1.0*h;q[6]=1.4*h;q[4]=.4*h}else if(cel===2&&a>.4){q[9]=q[12]=1.45;q[7]=q[10]=0;q[8]=q[11]=-.12}else if(cel===2){q[7]=q[10]=-2.7;q[8]=q[11]=-.3;q[9]=q[12]=.4;q[13]=-.25}else{q[2]=by+j*6;q[7]=q[10]=-2.75;q[8]=q[11]=-.3;q[9]=q[12]=.3;q[3]=q[5]=-.3*j;q[4]=q[6]=.6*j+.05;q[17]=q[18]=.45*j}}
+ const ca=p.ce&&!act?celAuth(r,p,q):0;if(ca)k=ca===1?20:12;else if(!p.ce)r.cg=0;
  r.k=act?k:lerp(r.k??k,k,Math.min(1,dt*7));const z=1-Math.exp(-dt*r.k),P=r.p;for(let i=0;i<22;i++)P[i]+=(q[i]-P[i])*(i===21?1-Math.exp(-dt*9):z);const B=r.B,lie=P[0]<-.4;
- r.root.position.set(p.x-HX,0,p.y-HY);r.root.rotation.y=r.ry+(p.spin||0);const up=act?0:1;B.root.rotation.set(clamp((r.ac||0)*.16,-.16,.13)*up,0,(r.bk||0)*up);r.kit.userData.v.value=Math.min(1,v/170);
+ r.root.position.set(p.x-HX,0,p.y-HY);r.root.rotation.y=r.ry+(p.spin||0);const up=act?0:1;B.root.rotation.set(clamp((r.ac||0)*.19,-.21,.17)*up,0,(r.bk||0)*up);r.kit.userData.v.value=Math.min(1,v/170);
  B.body.position.y=P[2]+(Math.abs(P[1])>.2?Math.abs(P[1])*2.4:0);const pr=lie?P[0]:P[0]*.4;B.pel.rotation.set(pr,P[19]-(act?P[14]*.6:0),P[1]+P[20]);B.sp.rotation.set(lie?.25:P[0]*.35,P[14]*.6-P[19]*.5,-P[20]*.8);B.ch.rotation.set(lie?.25:P[0]*.25,P[14]*.7-P[19]*.5,-P[20]*.4);B.head.rotation.set(P[13]-P[0]*.5,P[21]-P[14]*1.1,-(r.bk||0)*.6*up);
  const u=lie?0:pr;B.hL.rotation.set(P[3]-u,-P[19]*.8,P[15]-P[20]);B.kL.rotation.x=P[4];B.fL.rotation.x=clamp(P[17],-.6,1.1);B.hR.rotation.set(P[5]-u,-P[19]*.8,-P[16]-P[20]);B.kR.rotation.x=P[6];B.fR.rotation.x=clamp(P[18],-.6,1.1);
  B.aL.rotation.set(P[7],-.28*a*up,P[9]);B.eL.rotation.x=P[8];B.aR.rotation.set(P[10],.28*a*up,-P[12]);B.eR.rotation.x=P[11];B.wL.quaternion.identity();B.wR.quaternion.identity();
- const busy=act||cel||p.hold||p.thr>0||p.jump>0||p.chest>0||p.gk&&a<.75||p.ref&&p.sig>0,fwd_=Math.max(0,fw),wT=busy?0:on*fwd_,wA=busy||p.tak>0?0:on*fwd_*(1-.55*smooth(0,.16,p.bump||0));r.wu=lerp(r.wu??wT,wT,live?Math.min(1,dt*12):1);r.wa=lerp(r.wa??wA,wA,live?Math.min(1,dt*12):1);
+ const busy=act||ca===1||p.hold||p.thr>0||p.jump>0||p.chest>0||p.gk&&a<.75||p.ref&&p.sig>0,fwd_=Math.max(0,fw),wT=busy?0:on*fwd_,wA=busy||ca===2||p.tak>0?0:on*fwd_*(1-.55*smooth(0,.16,p.bump||0));r.wu=lerp(r.wu??wT,wT,live?Math.min(1,dt*12):1);r.wa=lerp(r.wa??wA,wA,live?Math.min(1,dt*12):1);r.wr=lerp(r.wr??0,ca===3?1:0,Math.min(1,dt*10));
  if(r.wu>.01){mocapUpper(r,uu,r.wu,r.wa,(P[21])*r.wu);qA.set(0,0,0,1);/* الفخذ باتجاه الأرض مهما لف الحوض */for(const h of['hL','hR']){const f=h==='hL'?3:5;qB.set(Math.sin(P[f]/2),0,0,Math.cos(P[f]/2));qC.setFromAxisAngle(ZX,h==='hL'?P[15]-.05:-P[16]+.05);qC.multiply(qB);qB.copy(B.pel.quaternion).invert().multiply(qC);B[h].quaternion.slerp(qB,r.wu)}}
  /* الركلة المسجّلة فوق الركض */
- const kt=p.kw>0?-p.kw:p.kickT>0?.45-p.kickT:9,kw_=kt<1&&!act&&!p.gk?smooth(-.17,-.09,kt)*(1-smooth(.17,.42,kt))*lerp(.72,1,p.kickP??.7):0;r.kw=live?lerp(r.kw||0,kw_,Math.min(1,dt*30)):kw_;if(r.kw>.01&&kt<1){const h=mocapKick(r,kt,r.kw);B.body.position.y=lerp(B.body.position.y,h,r.kw)}}
+ const kt=p.kw>0?-p.kw:p.kickT>0?.45-p.kickT:9,kw_=kt<1&&!act&&!p.gk?smooth(-.17,-.09,kt)*(1-smooth(.17,.42,kt))*lerp(.72,1,p.kickP??.7):0;r.kw=live?lerp(r.kw||0,kw_,Math.min(1,dt*30)):kw_;if(r.kw>.01&&kt<1){const h=mocapKick(r,kt,r.kw);B.body.position.y=lerp(B.body.position.y,h,r.kw)}
+ if(p.ce&&!act||r.cb<1||r.ex&&Math.abs(r.ex[0])>.01)celFinish(r,act?{...p,ce:''}:p,dt);else if(r.last){r.last=null;r.ckey='';r.cb=1}
+ if(G.state==='goal'&&!r.last&&!p.ce)celKeep(r)}
+/* آخر وضعية قبل ما يبدأ الاحتفال */const celKeep=r=>{r.keep=r.keep||CBN.map(()=>new THREE.Quaternion());CBN.forEach((n,i)=>r.keep[i].copy(r.B[n].quaternion));r.keepy=r.B.body.position.y;r.kt=G.time};
 const ZX=new THREE.Vector3(0,0,1);
