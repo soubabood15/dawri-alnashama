@@ -26,8 +26,8 @@ function celClip(r,p){const[i,u]=celSeg(p.ce,p.cq),[c,L,mir]=CELS[p.ce].seg[i],C
  r.B.body.position.y=lerp(C.hy[a],C.hy[a+1],w);
  /* قبضة اليمين لفوق وهو طاير */if(c==='jump'||c==='spin'){const e=c==='jump'?smooth(.1,.4,u)*(1-smooth(.62,.78,u)):0;if(e>0){qB.setFromEuler(CE.set(-2.85,0,-.12));r.B.aR.quaternion.slerp(qB,e);qB.setFromEuler(CE.set(-.4,0,0));r.B.eR.quaternion.slerp(qB,e)}}
  return true}
-const CE=rigs[0].B.root.rotation.clone(),CBN=[...UBN,...LBN],cV=new THREE.Vector3(),CPT=[['fL',0,-1.687,-1.3],['fL',0,-1.687,3.2],['fR',0,-1.687,-1.3],['fR',0,-1.687,3.2],['kL',0,-.2,1.05],['kR',0,-.2,1.05],['wL',0,-.7,0],['wR',0,-.7,0],['wL',0,-3.1,.1],['wR',0,-3.1,.1],['eL',0,0,-.6],['eR',0,0,-.6],['head',0,2.6,2.75],['head',0,4.1,.6]];
-function celLow(r){r.root.updateMatrixWorld(true);let m=1e9;for(const[b,x,y,z]of CPT){cV.set(x,y,z).applyMatrix4(r.B[b].matrixWorld);if(cV.y<m)m=cV.y}return m/r.root.scale.y}
+const CE=rigs[0].B.root.rotation.clone(),CBN=[...UBN,...LBN],cV=new THREE.Vector3(),CPT=[['fL',0,-SOLE,-1],['fL',0,-SOLE,TOEZ+.8],['fR',0,-SOLE,-1],['fR',0,-SOLE,TOEZ+.8],['kL',0,-.2,1.05],['kR',0,-.2,1.05],['wL',0,-.7,0],['wR',0,-.7,0],['wL',0,-3.1,.1],['wR',0,-3.1,.1],['eL',0,0,-.6],['eR',0,0,-.6],['head',0,2.6,2.75],['head',0,4.1,.6]];
+function celLow(r){shoulders(r);r.root.updateMatrixWorld(true);let m=1e9;for(const[b,x,y,z]of CPT){cV.set(x,y,z).applyMatrix4(r.B[b].matrixWorld);if(cV.y<m)m=cV.y}return m/r.root.scale.y}
 /* اليدين: لكل مقطع مفاتيح [الوقت، شكل اليد (1 قبضة، -1 مفتوحة)، لفّة الكف (+ لقدام، - لورا)، ثني الرسغ لورا] */
 const HND={slide:[[0,.7,0,0],[.35,-.9,1.35,.2],[1.15,-.9,1.35,.2],[1.4,1,0,0],[1.75,1,0,0],[2.1,-.85,.5,.1]],wings:[[0,.4,0,0],[.3,-.9,.25,.08]],open:[[0,.2,.3,0],[.4,-.85,1.35,.2]],pump:[[0,1,0,0]],jump:[[0,.8,0,0]],runcam:[[0,1,0,0]],cheer:[[0,1,0,0]],spin:[[0,.7,0,0]],excite:[[0,-.35,0,0]],
  sujud:[[0,0,0,0],[.7,-.5,-.6,0],[1.1,-1,-1.35,.35],[2.3,-1,-1.35,.35],[2.75,-.7,1.35,0]],wheel:[[0,0,0,0],[.25,-1,0,1.4],[1.2,-1,0,1.4],[1.5,.6,0,0]],flip:[[0,-.4,0,0],[.3,1,0,0]],sad0:[[0,0,0,0],[.6,-.5,.7,0,1],[2.3,-.5,.7,0,1],[3.2,-.3,0,0,0],[4,0,0,0]],sad1:[[0,0,0,0]],sad2:[[0,0,0,0],[.8,-.4,-1.2,.3]]};
@@ -44,4 +44,4 @@ function celFinish(r,p,dt){const B=r.B,id=p.ce||'',key=id?id+celSeg(id,p.cq)[0]:
  r.lasty=B.body.position.y;
  const E=r.ex||(r.ex=[0,0,0]),h=!id?0:id[0]==='s'&&!CELS[id].n?-1:1,sj=id==='sujud',yell=h>0&&!sj?.45+.4*Math.sin(G.time*3.1+r.i)*Math.sin(G.time*1.7+r.i*2):0,z=Math.min(1,dt*5);E[0]+=((h>0?.95:h*.6)-E[0])*z;E[1]+=(Math.max(0,yell)-E[1])*z;E[2]+=((h>0?.7:h*.5)-E[2])*z}
 /* ملامح لكل لاعب لحاله، بدون مادة جديدة: ثلاث خانات فاضية بمصفوفة العظام */
-for(const r of rigs)r.m.onBeforeRender=()=>{const e=r.m.bindMatrixInverse.elements,E=r.ex;e[3]=E?E[0]:0;e[7]=E?E[1]:0;e[11]=E?E[2]:0;const h=Math.round((clamp(r.hv?r.hv[0]:0,-1,1)+1)*60);e[15]=h+128*h};
+for(const r of rigs)r.m.onBeforeRender=()=>{const e=r.m.bindMatrixInverse.elements,E=r.ex;/* وجه مرتاح: زوايا التم مش نازلة */e[3]=(E?E[0]:0)*.9+.04;e[7]=E?E[1]:0;e[11]=E?E[2]:0;const h=Math.round((clamp(r.hv?r.hv[0]:0,-1,1)+1)*60);e[15]=h+128*h};

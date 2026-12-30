@@ -42,7 +42,7 @@ const CANG=[2.55,-2.55,3.14,2.1,-2.1];
 function stepCel(dt){const p=G.cp,b=G.ball,t=G.scT;G.ct+=dt;const C=CELS[G.cel],go=G.ct>=CRUN&&C,k=go?celSlow(G.cel,G.cq):1,d=dt*k,hu=isUser(p);
  /* اختيار الاحتفال، والتخطي: لاعبين اثنين لازم يوافقوا الاثنين */
  eachSide(()=>{if(G.auto)return;if(hu&&G.ut===p.t&&G.ct<CLOCK)CSLOTS.forEach((n,i)=>{if(inp[n+'Hit'])G.cel=G.cs[p.t][i]});if(inp.swHit&&G.ct>.4)G.skp|=1<<G.ut;clrI(inp)});
- if(!G.cel&&G.ct>=CLOCK)G.cel=hu?G.cs[p.t][rnd()*5|0]:CELIDS[rnd()*CELIDS.length|0];
+ if(!G.cel&&G.ct>=CLOCK)G.cel=p.celp&&CELS[p.celp]?p.celp:hu?G.cs[p.t][rnd()*5|0]:CELIDS[rnd()*CELIDS.length|0];
  if(G.skp>=(G.vs?3:1)&&!G.cw)G.cw=CWIPE;
  if(go){G.cq+=d;if(!G.cw&&C.T-G.cq<CWIPE)G.cw=CWIPE}
  netBall(b,d);const left=C?Math.max(0,C.D-(go?G.cd||0:0)):40;

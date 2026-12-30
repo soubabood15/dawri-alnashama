@@ -6,7 +6,6 @@
   "description": "لعبة كرة قدم 3D للدوري الأردني",
   "scripts": {
     "dev": "node tools/serve.mjs",
-    "online": "node server/server.mjs",
-    "build": "node tools/build.mjs"
+    "online": "node server/server.mjs"
   }
 }
